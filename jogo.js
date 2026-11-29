@@ -36,8 +36,8 @@ const RECEITAS={
  bolo:{nome:'Bolo de morango',ing:{morango:1,ovo:1,leite:1},v:80},
  torta:{nome:'Torta de abóbora',ing:{abobora:1,leite:1,ovo:1},v:120}
 };
-const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente',vinho:'Vinho',cerveja:'Cerveja',cachaca:'Cachaça',queijo:'Queijo'};
-const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2,vinho:90,cerveja:40,cachaca:70,queijo:60};
+const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente',vinho:'Vinho',cerveja:'Cerveja',cachaca:'Cachaça',queijo:'Queijo',perfume:'Perfume',vestido:'Vestido',chapeu:'Chapéu de palha',colar:'Colar de pérolas',ferrnova:'Ferramentas novas'};
+const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2,vinho:90,cerveja:40,cachaca:70,queijo:60,perfume:30,vestido:40,chapeu:25,colar:60,ferrnova:35};
 for(const k in PLANTAS)if(PLANTAS[k].v){NOME[k]=PLANTAS[k].nome;VENDA[k]=PLANTAS[k].v;}
 for(const k in RECEITAS){NOME[k]=RECEITAS[k].nome;VENDA[k]=RECEITAS[k].v;}
 const DESPENSA=['ovo','leite'].concat(Object.keys(PLANTAS).filter(k=>PLANTAS[k].v)).sort((a,b)=>VENDA[a]-VENDA[b]);
@@ -252,7 +252,7 @@ function dar(a,k,p){
   if(!gasta(p,1))return false;if(k==='comida')soma('racao',-1);
   a[k]=100;a.hop=.3;dizer(a.x,y,k==='comida'?'Nham!':'Glup!');tocar(k==='comida'?'comer':'beber',a.x,a.y);acordar(a);ganha(1);return true;
 }
-function apanhar(i){const it=itens[i];if(!it)return;dizer(it.x,it.y-9,'+1 '+NOME[it.k]);tocar('pop',it.x,it.y);itens.splice(i,1);soma(it.k,1);ganha(2);conta('bicho',1);}
+function apanhar(i,quem){const it=itens[i];if(!it)return;if(it.k==='presente'&&!quem&&$('fundo').hidden){itens.splice(i,1);tocar('pop',it.x,it.y);ganha(2);conta('bicho',1);return revelaM(sorteiaPresente());}dizer(it.x,it.y-9,'+1 '+NOME[it.k]);tocar('pop',it.x,it.y);itens.splice(i,1);soma(it.k,1);ganha(2);conta('bicho',1);}
 
 function pensar(a){
   const sp=SP[a.t];
@@ -307,7 +307,7 @@ function alvoTarefa(f){const livre=t=>!GENTE.some(g=>g!==f&&g!==P&&g.alvo===t);s
   case 'alimentar':return animais.find(a=>((a.comida<50&&tem('racao'))||a.agua<50)&&livre(a));}}
 function fazTarefa(f,t){switch(f.tarefa){
   case 'regar':return regarC(t,f);case 'lavrar':return lavrarC(t,f);case 'colher':return colherC(t,f);case 'lenha':return cortar(t,f);
-  case 'recolher':return t===GALINHEIRO?recolheNinho():t.leite?ordenha(t,f):apanhar(itens.indexOf(t));case 'pescar':return pescaAuto(f);case 'carinho':return carinho(t,f);
+  case 'recolher':return t===GALINHEIRO?recolheNinho():t.leite?ordenha(t,f):apanhar(itens.indexOf(t),f);case 'pescar':return pescaAuto(f);case 'carinho':return carinho(t,f);
   case 'alimentar':return t.comida<50&&tem('racao')?dar(t,'comida',f):dar(t,'agua',f);}}
 const ORDEM={'':'Vou descansar um pouco.',regar:'Vou regar a horta!',lavrar:'Vou passar a enxada!',colher:'Vou colher o que está maduro!',lenha:'Vou cortar lenha!',recolher:'Vou recolher os ovos e os produtos!',carinho:'Vou dar carinho aos bichos!',alimentar:'Vou dar ração e água aos bichos!',pescar:'Vou pescar no lago!'},
   NADA={regar:'Não há nada para regar agora.',lavrar:'A terra já está toda lavrada.',colher:'Ainda não há nada maduro.',lenha:'As árvores ainda estão crescendo.',recolher:'Não há nada para recolher agora.',carinho:'Os bichos estão todos contentes.',alimentar:'Os bichos estão de barriga cheia.',pescar:'O lago está sem peixe.'},
@@ -619,7 +619,7 @@ function mochila(aba,premio){
   abaMochila=aba||abaMochila;let h='<h2>Mochila</h2>'+(premio?'<p class="premio">Dentro do presente havia: <b>'+premio+'</b>!</p>':'')+abas([['coisas','Coisas'],['bichos','Bichos'],['ajuda','Como jogar']],abaMochila);
   if(abaMochila==='coisas'){const ks=Object.keys(inv);h+='<p>Moedas: <b>'+moedas+'</b>. Para vender, abra a Loja, aba Vender.</p><ul>';
     if(!ks.length)h+='<li class="vazio">A mochila está vazia.</li>';
-    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]||k==='queijo'?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]||k==='queijo'?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
+    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Presente que alguém da família apanhou. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]||k==='queijo'?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]||k==='queijo'?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
     h+='</ul>';}
   else if(abaMochila==='bichos'){h+='<button type="button" id="todos">Chamar todos</button><button type="button" id="todosRio">Mandar todos beber água no rio</button><ul>';
     animais.forEach((a,i)=>{h+='<li><img alt="" src="'+img(a.t)+'"><span><b>'+esc(a.n)+'</b><small>'+STATS.map(k=>'<i class="mini'+(a[k]<30?' baixo':'')+'" title="'+k+'"><i style="width:'+a[k]+'%"></i></i>').join('')+'</small></span><span class="bots"><button type="button" data-chamar="'+i+'">Chamar</button></span></li>';});
@@ -633,7 +633,7 @@ function mochila(aba,premio){
   abrir(h+'<button type="button" id="sairM">Fechar</button>');ligar(mochila);
   if($('todosRio'))$('todosRio').onclick=()=>{fechar();animais.forEach(beberRio);tocar('clique');aviso('Os bichos vão ao rio e ao lago beber água e depois voltam.');};
   if($('todos'))$('todos').onclick=()=>{fechar();if(cena!=='fazenda')return aviso('Saia de casa para chamar os bichos.');chamar=5;animais.forEach(a=>{acordar(a);a.th=0;});osc(900,.3,{f2:1500,v:.4});};
-  if($('abreP'))$('abreP').onclick=()=>{const t=abrePresente();mochila('coisas',t);};
+  if($('abreP'))$('abreP').onclick=()=>{if(!tem('presente'))return;soma('presente',-1);revelaM(sorteiaPresente());};
   em('[data-comer]',d=>{soma(d.comer,-1);P.energia=Math.min(EMAX,P.energia+250);tocar('comer');mochila();});em('[data-beber]',d=>{beber(d.beber);mochila();});em('[data-chamar]',d=>{fechar();chamarBicho(animais[+d.chamar]);});
 }
 function familiaM(){

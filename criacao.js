@@ -169,3 +169,24 @@ function cavaloDesenho(L,H){const{up,fl,txt}=H;
   if(P.mont&&P.char&&cena==='fazenda')L.push([P.y+.1,()=>up(P.x,P.y,()=>{const w=T*(P.mov?9:0);tubo(cx,'#8a5a34',1,g=>{g.moveTo(6,-9);g.lineTo(20,-12);});cx.beginPath();cx.roundRect(-12,-14,20,7,2);cx.fillStyle='#c4453a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-13,-20,4,8,1);cx.fillStyle='#a8362e';cx.fill();cx.stroke();
     cx.save();cx.translate(-2,-5.4);cx.rotate(w);el(cx,0,0,5.4,5.4,'#e8cfa2');for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(-5.4*Math.cos(i*.785),-5.4*Math.sin(i*.785));cx.lineTo(5.4*Math.cos(i*.785),5.4*Math.sin(i*.785));cx.stroke();}cx.restore();el(cx,-2,-5.4,1.2,1.2,'#6b4a2a');},P.dir*1.2,1.2)]);
 }
+
+/* ---------- presentes dos bichos: revelação na hora ---------- */
+ICO.perfume=g=>{g.beginPath();g.roundRect(-2.8,-1.4,5.6,6,1.4);g.fillStyle=luz(g,'#f08ca0',-1.4,4.6,.16);g.fill();g.stroke();g.beginPath();g.rect(-1,-3.4,2,2);g.fillStyle='#f6c945';g.fill();g.stroke();el(g,0,-4.4,1.6,1.1,'#f6c945');el(g,-1,1,.6,1.4,'rgba(255,255,255,.6)',0,0);for(const[x,y]of[[3.6,-4.6],[4.6,-3.2],[4.2,-5.6]])el(g,x,y,.35,.35,'#f08ca0',0,0);};
+ICO.vestido=g=>{forma(g,luz(g,'#b58cf0',-5,5,.16),g=>{g.moveTo(-1.6,-4.8);g.lineTo(-3,-2.4);g.lineTo(-1.6,-1);g.lineTo(-4.4,4.8);g.lineTo(4.4,4.8);g.lineTo(1.6,-1);g.lineTo(3,-2.4);g.lineTo(1.6,-4.8);g.quadraticCurveTo(0,-3.4,-1.6,-4.8);});g.beginPath();g.rect(-1.7,-1.5,3.4,1);g.fillStyle='#f6c945';g.fill();g.stroke();};
+ICO.chapeu=g=>{el(g,0,1.6,5.2,1.8,'#e9c46a');g.beginPath();g.roundRect(-2.8,-3.2,5.6,5,[2.6,2.6,.4,.4]);g.fillStyle=luz(g,'#f0d58a',-3.2,1.8,.14);g.fill();g.stroke();g.beginPath();g.rect(-2.8,.2,5.6,1.2);g.fillStyle='#e0475a';g.fill();g.stroke();};
+ICO.colar=g=>{g.beginPath();g.arc(0,-2.6,3.8,.25,Math.PI-.25);g.stroke();for(let i=0;i<7;i++){const a=.35+i*(Math.PI-.7)/6;el(g,Math.cos(a)*3.8,-2.6+Math.sin(a)*3.8,.7,.7,'#fbf6ea');}forma(g,'#49a9e4',g=>{g.moveTo(0,1.6);g.lineTo(1.6,3.2);g.lineTo(0,5);g.lineTo(-1.6,3.2);});};
+ICO.ferrnova=g=>{g.save();g.translate(-1.2,0);g.scale(.8,.8);ICO.enxada(g);g.restore();g.save();g.translate(2,.6);g.scale(.7,.7);ICO.machado(g);g.restore();};
+const MIMOS={perfume:'um perfume cheiroso',vestido:'um vestido novo',chapeu:'um chapéu de palha novo',colar:'um colar de pérolas',ferrnova:'um jogo de ferramentas novas'};
+function sorteiaPresente(){
+  const n=nivel(),r=R();let k,q=1,t;
+  if(r<.2){q=8+(R()*(6+n*2)|0);moedas+=q;return{k:'presente',t:q+' moedas',d:'Direto para o seu bolso.'};}
+  if(r<.36){const ks=Object.keys(PLANTAS).filter(k=>NV_PLANTA[k]<=n+1);k='s_'+ks[R()*ks.length|0];q=3;}
+  else if(r<.46){k='racao';q=3;}else if(r<.53){k='madeira';q=4;}else if(r<.58)k='trufa';
+  else k=['perfume','perfume','vestido','vestido','chapeu','chapeu','ferrnova','colar'][R()*8|0];
+  soma(k,q);return{k,t:MIMOS[k]||qtd(q,k),d:MIMOS[k]?'Vale '+VENDA[k]+' moedas na loja e mais ainda na feira, ou fica de recordação na mochila.':'Já está na mochila.'};
+}
+function revelaM(p,resto){
+  tocar('sino');mudou();
+  abrir('<h2>Presente dos seus bichos!</h2><img alt="" class="mimo" src="'+img(p.k)+'"><p class="premio">Você ganhou <b>'+p.t+'</b>!</p><p>'+p.d+'</p>'+(tem('presente')?'<button type="button" id="outro">Abrir outro presente ('+tem('presente')+')</button>':'')+'<button type="button" id="sairM">Guardar e continuar</button>');ligar(()=>{});
+  if($('outro'))$('outro').onclick=()=>{soma('presente',-1);revelaM(sorteiaPresente());};
+}
