@@ -12,7 +12,7 @@ VZS.forEach(v=>Object.assign(v,{x:v.gx-40,y:v.n?132:446,dir:1,ph:0,mov:false,wai
 const LOTES=[{gx:MEU,n:1,meu:1,k:'tomate',casa:'#fbefd2',teto:'#c8553d',bichos:['vaca','galinha','cao']}].concat(VZS),gy=v=>v.n?CERCA:SULY;
 const FALAS=['Esse ano a chuva veio na hora certa, graças a Deus.','O papagaio da sua fazenda já contou a novidade para a rua inteira.','Quem planta com carinho colhe em dobro.','Passe lá em casa para um café qualquer dia.','No mercado a caixa de sementes sai bem mais em conta.','Churrasco na praça junta a vizinhança toda.','Bicho bem tratado dá produto melhor, pode reparar.','Seu Chico, o mascate, só aparece dia sim, dia não.'];
 let picape={x:MEU+44,y:ry(MEU+44)-6,dir:1},suj=0,carga=[],hospede=null,churras=null,churDia=-1,cidDia=-1,viuCidade=false,motor=0;
-const velP=()=>(P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas))*(P.tonto>0?.8:1);
+const velP=()=>P.nada?46:(P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas))*(P.tonto>0?.8:1);
 const pMerc=k=>Math.ceil(VENDA[k]*(1.25+.02*melh.balanca));
 const campainha=()=>{osc(1050,.5,{v:.4});osc(830,.8,{v:.4,t:.28});};
 
@@ -35,7 +35,7 @@ function amizade(v,n){
 }
 const ponte=tx=>{P.rota=!P.carro&&(P.x-RIOX)*(tx-RIOX)<0?[[RIOX+(P.x<RIOX?-30:30),ry(RIOX)],[RIOX+(P.x<RIOX?30:-30),ry(RIOX)]]:[];};
 function vai(x,y,m){ponte(x);P.tx=x;P.ty=P.carro?ry(x)-6:y;P.meta=m;}
-function cidadeAlvo(x,y){x=clamp(x,10,CIW-10);ponte(x);P.tx=x;P.ty=P.carro?ry(P.tx)-6:clamp(y,CERCA+2,SULY-2);}
+function cidadeAlvo(x,y){if(P.nada){if(!naLagoa(x,y,1.15))return saiLagoa();P.rota=[];P.tx=x;P.ty=y;return;}x=clamp(x,10,CIW-10);ponte(x);P.tx=x;P.ty=P.carro?ry(P.tx)-6:clamp(y,CERCA+2,SULY-2);}
 function irCidade(){
   cena='cidade';P.rota=[];P.x=P.tx=MEU;P.y=P.ty=CERCA+16;P.meta=null;P.carro=false;sel=null;baixo=false;cinto();tocar('porta');if(F3.salta)F3.salta();
   if(!viuCidade){viuCidade=true;aviso('Esta é a rua das fazendas. Toque no portão de um vizinho para chamar, vá ao mercado no fim da estrada e use a picape para trazer as compras. Cuidado com a lama!');}gravar();
@@ -46,21 +46,22 @@ function irFazenda(){
   const perto=P.carro||Math.abs(picape.x-MEU)<110;
   if(P.carro){P.carro=false;picape.x=MEU+44;picape.y=ry(picape.x)-6;picape.dir=-1;}
   if(carga.length){if(perto){const c=GENTE[1]!==P?GENTE[1]:GENTE[2];descarga={x:PORTAO.x-24,y:PORTAO.y,dir:-1,wp:0,st:'vai'};aviso('A picape vai até o celeiro e '+nomeDe(c)+' guarda as '+carga.length+' caixas, uma a uma.');}else if(carga.length<=1)aviso('Descarregou na fazenda: '+descarrega()+'.');else aviso('As '+carga.length+' caixas ficaram na picape. Traga a picape até o portão para descarregar.');}
-  cena='fazenda';P.rota=[];P.x=P.tx=WW-28;P.y=P.ty=PORTAO.y;P.meta=null;baixo=false;cinto();tocar('porta');if(F3.salta)F3.salta();gravar();
+  P.nada=false;banho=null;cena='fazenda';P.rota=[];P.x=P.tx=WW-28;P.y=P.ty=PORTAO.y;P.meta=null;baixo=false;cinto();tocar('porta');if(F3.salta)F3.salta();gravar();
 }
 function picapeBotao(){
+  if(P.nada)return aviso('Saia da lagoa primeiro: toque fora da água.');
   if(P.carro){P.carro=false;P.rota=[];P.x=P.tx=picape.x;P.y=P.ty=Math.min(SULY-4,picape.y+12);P.meta=null;tocar('porta');return;}
   if(Math.hypot(picape.x-P.x,picape.y-P.y)<26)return sobe();
   vai(picape.x,picape.y+6,'picape');
 }
 function sobe(){P.carro=true;P.rota=[];P.x=P.tx=picape.x;P.y=P.ty=picape.y;P.meta=null;tocar('porta');osc(70,.5,{tipo:'sawtooth',f2:110,lp:400,v:.25});dizer(P.x,P.y-30,'Vrum!');}
-function lavarBotao(){if(P.carro)return aviso('Desça da picape para lavar.');if(Math.hypot(picape.x-P.x,picape.y-P.y)<34)return lavar();vai(picape.x+16,Math.min(SULY-4,picape.y+10),'lavar');}
+function lavarBotao(){if(P.nada)return aviso('Saia da lagoa primeiro: toque fora da água.');if(P.carro)return aviso('Desça da picape para lavar.');if(Math.hypot(picape.x-P.x,picape.y-P.y)<34)return lavar();vai(picape.x+16,Math.min(SULY-4,picape.y+10),'lavar');}
 function lavar(){
   if(suj<=0)return aviso('A picape já está limpinha.');if(!gasta(P,2))return;suj=Math.max(0,suj-34);tocar('regar');P.dir=picape.x>P.x?1:-1;
   if(!suj){mimo(picape.x,picape.y-30);dizer(picape.x,picape.y-38,'Brilhando!');ganha(4);}else dizer(picape.x,picape.y-38,'Esfrega, esfrega...');gravar();
 }
 function cidadeChega(m){
-  if(m==='rua')irCidade();else if(m==='lar')irFazenda();else if(m==='picape')sobe();else if(m==='lavar')lavar();else if(m==='celeiro'){tocar('porta');celeiroM();}else if(typeof m==='string'&&m.startsWith('fab:'))fabricaM(m.slice(4));else if(m==='mercado')mercadoM();else if(m==='churras')churrasM();
+  if(m==='rua')irCidade();else if(m==='lar')irFazenda();else if(m==='picape')sobe();else if(m==='lavar')lavar();else if(m==='nadar')entraLagoa();else if(m==='celeiro'){tocar('porta');celeiroM();}else if(typeof m==='string'&&m.startsWith('fab:'))fabricaM(m.slice(4));else if(m==='mercado')mercadoM();else if(m==='churras')churrasM();
   else if(m==='hosp'){if(hospede)vizM(hospede.i);}
   else if(typeof m==='string'&&m.startsWith('viz')){const v=VZS[+m.slice(3)];campainha();dizer(v.gx,gy(v)-34,'Ó de casa!');v.chama=true;}
   else return false;
@@ -73,19 +74,21 @@ function cidadePasso(dt){
     if(hospede.st===0&&ph>=hospede.ph){hospede.st=1;campainha();aviso('Tem visita! '+v.nome+' está no portão da fazenda e quer falar com você.');}
     else if(hospede.st===1&&ph>=hospede.ph+.24){hospede=null;if($('fundo').hidden)aviso(v.nome+' esperou no portão e foi embora.');}}
   if(cena==='fazenda'&&P.mov&&P.x>WW-11&&Math.abs(P.y-PORTAO.y)<10)return irCidade();
-  if(churras&&(churras.t-=dt)<=0)churras=null;
+  if(churras&&(churras.t-=dt)<=0)churras=null;lagoaPasso(dt);
   if(cena!=='cidade')return;
   if(P.carro){P.y=P.ty=ry(P.x)-6;P.ty=ry(P.tx)-6;picape.x=P.x;picape.y=P.y;picape.dir=P.dir;if(P.mov&&!AMOSTRA.a_motor&&(motor-=dt)<=0){motor=.2;osc(60+R()*10,.22,{tipo:'sawtooth',lp:320,v:.13});}
     if(P.mov)POCAS.forEach(p=>{const d=Math.abs(P.x-p.x);if(d<15&&!p.in){p.in=true;if(p.lama){suj=Math.min(100,suj+22);dizer(P.x,P.y-36,suj>=100?'A picape está imunda!':'Lama!');chiado(.35,{bp:480,v:.4});}else{dizer(P.x,P.y-36,'Splash!');tocar('agua');}}else if(d>24)p.in=false;});}
   else if(P.mov&&Math.abs(P.x-MEU)<9&&P.y<CERCA+5)return irFazenda();
   if(!P.carro){const q=xr(P.y);if(Math.abs(P.x-q)<19&&Math.abs(P.y-ry(RIOX))>20){P.x=q+(P.x<q?-19:19);if(!P.rota.length){P.tx=P.x;P.ty=P.y;}}}
-  VZS.forEach((v,i)=>{v.mov=false;const g=gy(v),dentro=v.n?g-8:g+8,fora=v.n?v.y>g-3:v.y<g+3;
+  VZS.forEach((v,i)=>{v.mov=false;v.nada=false;if(banho&&!churras){const bx=LAGOA.x-66+i*44,by=LAGOA.y+(i%2?12:-6);if(ir(v,bx,by,v.y<CERCA-16?30:60,dt,1)){v.dir=P.x>v.x?1:-1;if(R()<dt*.1)dizer(v.x,v.y-30,['Que água boa!','Olha o mergulho!','Tchibum!','Ninguém me tira daqui!'][R()*4|0]);}v.nada=v.y<CERCA-14&&naLagoa(v.x,v.y);return;}const g=gy(v),dentro=v.n?g-8:g+8,fora=v.n?v.y>g-3:v.y<g+3;
     if(churras){if(ir(v,PRACA.x-44+i*30,PRACA.y+14+(i%2)*8,44,dt,1)){v.dir=PRACA.x>v.x?1:-1;if(R()<dt*.12)dizer(v.x,v.y-40,(churras.beb?['Hic!','Saúde!','Mais uma rodada!','Ui, o chão mexe...']:['Que churrasco bom!','Passa a farofa!','Viva a vizinhança!','Tá no ponto!'])[R()*4|0]);}}
     else if(hospede&&hospede.i===i&&hospede.st===1){v.x=v.gx;v.y=dentro;}
     else if(v.chama){if(ir(v,v.gx,dentro,50,dt,1)){v.dir=P.x>v.x?1:-1;if(Math.abs(P.x-v.gx)<44){v.chama=false;tocar('carinho');vizM(i);}}}
     else{if(fora){ir(v,v.gx,dentro,50,dt,1);return;}if((v.wait-=dt)<=0){v.wait=3+R()*6;v.tx=v.gx-160+R()*320;v.ty=v.n?118+R()*44:438+R()*26;}ir(v,v.tx,v.ty,26,dt,1);}});
 }
 function cidadeToque(x,y){
+  if(P.nada)return cidadeAlvo(x,y);
+  if(naLagoa(x,y,1.05)){if(P.carro)return aviso('Desça da picape para ir nadar.');return vai(clamp(x,LAGOA.x-70,LAGOA.x+70),CERCA+3,'nadar');}
   if(!P.carro&&bate(picape,52,28,x,y))return picapeBotao();
   if(bate({x:MEU,y:CERCA},40,44,x,y))return vai(MEU,CERCA+3,'lar');
   for(let i=0;i<VZS.length;i++){const v=VZS[i],g=gy(v);if(bate({x:v.gx,y:g},40,44,x,y)||bate(v,18,32,x,y)){
@@ -248,13 +251,14 @@ function cidadeDesenho(L,H){
     for(let j=0;j<18;j++){const x=v.gx-66+(j%6)*20,y=r0+(j/6|0)*22;L.push([y,()=>up(x,y,()=>planta(cx,v.k,1,false,T+j),1.25)]);}
     v.bichos.forEach((t,j)=>{const x=v.gx-160+j*34,y=(v.n?150:540)-(j%2)*8;L.push([y,()=>{somb(x,y,SP[t].w);up(x,y,()=>SP[t].draw(cx,{c:0},MODELO),(j%2?-1:1)*ESC,ESC);}]);});
     for(const[dx,dy]of[[160,v.n?44:462],[-172,v.n?40:458],[40,v.n?40:548]])L.push([dy,()=>up(v.gx+dx,dy,()=>arvore(cx,0,0,sorte(3+i*5+dx)))]);
-    if(!v.meu){const n=VZS.indexOf(v);if(!(hospede&&hospede.i===n&&hospede.st===1))L.push([v.y,()=>{somb(v.x,v.y,13);up(v.x,v.y,()=>{if(churras&&churras.beb)cx.rotate(Math.sin(T*5+n)*.13);pessoa(cx,v,T,v.o);},1.2);if(!churras&&(v.quer||v.trocas.length))up(v.x,v.y,()=>{cx.translate(0,-41-Math.abs(Math.sin(T*3+n))*1.5);cx.scale(.7,.7);ICO.presente(cx);});}]);}
+    if(!v.meu){const n=VZS.indexOf(v);if(!v.nada&&!(hospede&&hospede.i===n&&hospede.st===1))L.push([v.y,()=>{somb(v.x,v.y,13);up(v.x,v.y,()=>{if(churras&&churras.beb)cx.rotate(Math.sin(T*5+n)*.13);pessoa(cx,v,T,v.o);},1.2);if(!churras&&(v.quer||v.trocas.length))up(v.x,v.y,()=>{cx.translate(0,-41-Math.abs(Math.sin(T*3+n))*1.5);cx.scale(.7,.7);ICO.presente(cx);});}]);}
   });
   for(let i=0;i<27;i++){const x=40+i*86,y=ry(x)+(i%2?66:-62);if(y<CERCA+14||y>SULY-8||LOTES.some(v=>Math.abs(x-v.gx)<30)||Math.abs(x-PRACA.x)<90||Math.abs(x-MERC.x)<110||Math.abs(x-RIOX)<44)continue;L.push([y,()=>up(x,y,()=>arvore(cx,0,0,sorte(5+i*3)))]);}
   L.push([PRACA.y,()=>{somb(PRACA.x,PRACA.y,26);up(PRACA.x,PRACA.y,()=>churrasqueira(cx,!!churras,T),1.3);if(!churras)up(PRACA.x,PRACA.y,()=>txt('Praça do churrasco',6,-30,'#fff',4.6));}]);
   L.push([CERCA+1,()=>up(MERC.x,CERCA,()=>txt('Entrada do mercado',0,-3,'#fff',4.6))]);
   L.push([picape.y,()=>{somb(picape.x,picape.y,46);up(picape.x,picape.y,()=>{cx.rotate(Math.atan((ry(picape.x+5)-ry(picape.x-5))/10)*picape.dir);picapeD(cx,carga.length,P.carro,suj);},picape.dir*1.3,1.3);}]);
-  if(!P.carro&&!dormindo)L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>{if(P.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,P,T,opc(P));},P.e);}]);
+  lagoaDesenho(L,H);
+  if(!P.carro&&!P.nada&&!dormindo)L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>{if(P.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,P,T,opc(P));},P.e);}]);
 }
 /* o portão e a visita, vistos de dentro da fazenda */
 function cidadeFazenda(L,H){
@@ -285,7 +289,7 @@ function cidade3D(S,k){
   const pos=[],uv=[],idx=[],n=Math.ceil((CIW+1600)/12);for(let i=0;i<=n;i++){const x=-800+i*12,z=ry(x);pos.push(x,.05,z-23,x,.05,z+23);uv.push(x/64,1,x/64,0);if(i<n){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
   const gr=new THREE.BufferGeometry();gr.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gr.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));gr.setIndex(idx);S.add(new THREE.Mesh(gr,new THREE.MeshBasicMaterial({map:terra,side:THREE.DoubleSide})));
   plano(8000,8000,new THREE.ShadowMaterial({opacity:.26}),CIW/2,.1,CIH/2).receiveShadow=true;
-  rio3D(S,[RIO_C]);
+  rio3D(S,[RIO_C]);cachoeira3D(S,k);
   const casa=(x,z,parede,teto)=>{malha(new THREE.BoxGeometry(60,28,40),lam(parede),x,14,z,S);
     const tri=new THREE.Shape();tri.moveTo(-25,0);tri.lineTo(0,20);tri.lineTo(25,0);tri.lineTo(-25,0);const t=malha(new THREE.ExtrudeGeometry(tri,{depth:72,bevelEnabled:false}),lam(teto),x-36,27,z,S);t.rotation.y=Math.PI/2;
     const f=new THREE.Mesh(new THREE.PlaneGeometry(60,28),new THREE.MeshBasicMaterial({map:tex(60,28,10,g=>{g.translate(30,28);fachada(g,60,28);}),transparent:true}));f.position.set(x,14,z+20.3);S.add(f);};
@@ -294,11 +298,48 @@ function cidade3D(S,k){
   malha(new THREE.BoxGeometry(200,42,84),lam('#f3ead8'),MERC.x,21,110,S);malha(new THREE.BoxGeometry(210,4,92),lam('#6a5560'),MERC.x,44,110,S);malha(new THREE.BoxGeometry(60,10,30),lam('#8fa0b0'),MERC.x+40,51,100,S);
   const fm=new THREE.Mesh(new THREE.PlaneGeometry(200,52),new THREE.MeshBasicMaterial({map:tex(200,52,8,g=>{g.translate(100,52);fachadaMerc(g);}),transparent:true}));fm.position.set(MERC.x,26,156.6);S.add(fm);
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,gt=new THREE.CylinderGeometry(1.8,2.6,12,6),gc=new THREE.IcosahedronGeometry(11,0),mtk=lam('#8a5a34'),mc=[lam('#3f8f47'),lam('#4fa357'),lam('#2f7a4a')];
-  for(let i=0;i<110;i++){const x=-300+r()*(CIW+600),z=r()<.6?-30-r()*260:CIH+20+r()*90,e=.8+r()*.9;if(Math.abs(x-xr(z))<34)continue;malha(gt,mtk,x,6*e,z,S).scale.setScalar(e);malha(gc,mc[i%3],x,19*e,z,S).scale.set(e,e*1.15,e);}
+  for(let i=0;i<110;i++){const x=-300+r()*(CIW+600),z=r()<.6?-30-r()*260:CIH+20+r()*90,e=.8+r()*.9;if(Math.abs(x-xr(z))<34||Math.hypot(x-600,z+60)<175)continue;malha(gt,mtk,x,6*e,z,S).scale.setScalar(e);malha(gc,mc[i%3],x,19*e,z,S).scale.set(e,e*1.15,e);}
   [[-200,-640,360],[400,-760,420],[1000,-700,380],[1600,-640,360],[2200,-700,400]].forEach(([x,z,q])=>{malha(new THREE.SphereGeometry(q,24,12),lam('#7fcf6a'),x,-q*.74,z,S).castShadow=false;});
 }
 function cidade2D(){
   cx.fillStyle='#72c860';cx.fillRect(0,0,CIW,CIH);cx.beginPath();for(let x=0;x<=CIW;x+=20)cx.lineTo(x,ry(x));cx.strokeStyle='#cfa877';cx.lineWidth=46;cx.stroke();
   const up=(x,y,f,ex,ey)=>{cx.save();cx.translate(x,y);cx.scale(ex||1,Math.abs(ey||ex||1));pronto(cx);f();cx.restore();},L=[];
   cidadeDesenho(L,{up,fl:up,somb:(x,y,w)=>el(cx,x,y,w*.46,w*.24,'rgba(20,50,20,.28)',0,0),anel:()=>{},txt:(s,x,y,c,t)=>escrever(s,x,y,c,t)});L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
+}
+
+/* ---------- a montanha, a cachoeira e a lagoa de banho, entre a fazenda da dona e a do Seu Tonho ---------- */
+const LAGOA={x:600,y:122,rx:112,ry:36};let banho=null,banhoDia=-1,cascTex=null;
+const naLagoa=(x,y,m)=>Math.hypot((x-LAGOA.x)/LAGOA.rx,(y-LAGOA.y)/LAGOA.ry)<(m||1);
+function cachoeira3D(S,k){
+  const{malha,lam,tex}=k,M=new THREE.Mesh(new THREE.ConeGeometry(150,190,8),lam('#8f9c88'));M.position.set(600,95,-60);M.rotation.y=Math.PI/8;M.castShadow=true;S.add(M);
+  const N=new THREE.Mesh(new THREE.ConeGeometry(46,60,8),lam('#f4f7fa'));N.position.set(600,161,-60);N.rotation.y=Math.PI/8;S.add(N);
+  for(const[x,z,r,h]of[[470,-70,90,110],[735,-80,100,125]]){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),lam('#7fa57a'));m.position.set(x,h/2,z);m.castShadow=true;S.add(m);}
+  cascTex=tex(16,64,8,g=>{g.fillStyle='#bfe6fb';g.fillRect(0,0,16,64);let q=5;const r=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<46;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.85)':'rgba(120,190,235,.7)';g.fillRect(r()*16,r()*64,.7+r()*1.2,5+r()*10);}});
+  cascTex.wrapS=cascTex.wrapT=THREE.RepeatWrapping;cascTex.repeat.set(1,2);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(28,150),new THREE.MeshBasicMaterial({map:cascTex}));p.position.set(600,60,36);p.rotation.x=-Math.atan2(88,120);S.add(p);
+  const agua=tex(64,64,6,g=>{const q=g.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'#2f86cf');q.addColorStop(.75,'#49a9e4');q.addColorStop(1,'#8fd2f2');g.fillStyle=q;g.beginPath();g.arc(32,32,32,0,TAU);g.fill();});
+  for(const[r,m,y]of[[1.07,new THREE.MeshBasicMaterial({color:'#e6d3a3'}),.035],[1,new THREE.MeshBasicMaterial({map:agua,transparent:true}),.045]]){const c=new THREE.Mesh(new THREE.CircleGeometry(1,40),m);c.rotation.x=-Math.PI/2;c.scale.set(LAGOA.rx*r,LAGOA.ry*r,1);c.position.set(LAGOA.x,y,LAGOA.y);S.add(c);}
+}
+function entraLagoa(){
+  if(P.carro)return;const d=Math.floor(relogio/DIA);P.nada=true;P.rota=[];P.x=P.tx=clamp(P.x,LAGOA.x-70,LAGOA.x+70);P.y=P.ty=LAGOA.y+22;P.meta=null;tocar('agua');dizer(P.x,P.y-30,'Tchibum!');
+  banho={t:70};if(banhoDia!==d){banhoDia=d;ganha(10);VZS.forEach(v=>amizade(v,5));aviso('Que água boa! A vizinhança vem nadar também. Toque na água para nadar, em Mergulhar para dar um mergulho, e fora da lagoa para sair.');}
+  else aviso('Toque na água para nadar, em Mergulhar para dar um mergulho, e fora da lagoa para sair.');
+}
+function saiLagoa(){P.nada=false;P.merg=0;P.rota=[];P.x=P.tx=clamp(P.x,LAGOA.x-90,LAGOA.x+90);P.y=P.ty=CERCA+5;banho=null;tocar('agua');}
+function mergulho(){if(!P.nada)return aviso('Entre na lagoa da cachoeira para mergulhar: fica na rua das fazendas, ao pé da montanha.');if(P.merg>0)return;P.merg=1.6;tocar('agua');}
+function lagoaPasso(dt){
+  if(banho&&(banho.t-=dt)<=0&&!P.nada)banho=null;
+  if(!P.nada)return;if(banho)banho.t=Math.max(banho.t,8);P.energia=Math.min(EMAX,P.energia+dt*5);
+  if(P.merg>0){const a=P.merg;P.merg=Math.max(0,P.merg-dt);if(a>.25&&P.merg<=.25){tocar('agua');dizer(P.x,P.y-30,['Uhuu!','Que delícia!','Outra vez!'][R()*3|0]);mimo(P.x,P.y-30);}}
+  if(!naLagoa(P.x,P.y,.9)){const a=Math.atan2((P.y-LAGOA.y)/LAGOA.ry,(P.x-LAGOA.x)/LAGOA.rx);P.x=LAGOA.x+Math.cos(a)*LAGOA.rx*.88;P.y=LAGOA.y+Math.sin(a)*LAGOA.ry*.88;P.tx=P.x;P.ty=P.y;}
+}
+function nadador(up,e,f,esc,sub){const b=Math.sin(T*3+e.x)*1.2;up(e.x,e.y,()=>{cx.save();cx.lineWidth=.5;cx.strokeStyle='rgba(255,255,255,.8)';for(const k of[0,.5]){const q=(T*.8+k)%1;cx.globalAlpha=1-q;cx.beginPath();cx.ellipse(0,0,6+q*9,(6+q*9)*.4,0,0,TAU);cx.stroke();}cx.globalAlpha=1;pronto(cx);
+  if(!sub){cx.beginPath();cx.rect(-30,-80,60,80);cx.clip();cx.translate(0,13+b);f();}cx.restore();},esc);}
+function lagoaDesenho(L,H){
+  const{up,fl,txt}=H;
+  for(let i=0;i<9;i++){const q=(T*.9+i/9)%1,x=LAGOA.x+Math.sin(i*2.4)*16*(.4+q),y=LAGOA.y-LAGOA.ry+6+q*16;fl(x,y,()=>el(cx,0,0,3+q*7,(3+q*7)*.45,'rgba(255,255,255,'+(.75-q*.75)+')',0,0));}
+  for(let i=0;i<8;i++){const x=LAGOA.x+((T*7+i*33)%170)-85,y=LAGOA.y+(i*13%44)-20;if(naLagoa(x,y,.82))fl(x,y,()=>el(cx,0,0,4.5,.6,'rgba(255,255,255,.5)',0,0));}
+  L.push([CERCA-1,()=>up(LAGOA.x-96,CERCA-2,()=>{cx.beginPath();cx.roundRect(-1.4,-14,2.8,14,1);cx.fillStyle='#a8744a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-21,-24,42,11,2);cx.fillStyle='#8fd0ff';cx.fill();cx.stroke();placa('Cachoeira',-16,5.4,38);})]);
+  VZS.forEach(v=>{if(v.nada)L.push([v.y,()=>nadador(up,v,()=>pessoa(cx,v,T,v.o),1.2)]);});
+  if(P.nada&&!dormindo)L.push([P.y,()=>nadador(up,P,()=>pessoa(cx,P,T,opc(P)),P.e,P.merg>.25)]);
 }

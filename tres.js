@@ -94,7 +94,7 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
       tx+=(clamp(P.x,mx,w-mx)-tx)*k;tz+=(clamp(P.y,mz,Math.max(mz,h-40-(h/2-40)*t))-tz)*k;
       cam3.fov=Math.max(34,2*Math.atan(190/asp/2/311)*180/Math.PI);cam3.position.set(tx,230*z,tz+210*z);F3.cz=tz+210*z;cam3.lookAt(tx,0,tz-14);
       const f=(C?scC:sc).fog;f.near=480*Math.max(1,z);f.far=1100*Math.max(1,z)+500;}
-    cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+    if(cascTex)cascTex.offset.y=(T*.7)%1;cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
   }
   let ultimo=0;
   F3.quadro=function(){
