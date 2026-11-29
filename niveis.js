@@ -27,7 +27,7 @@ function abrePresente(){
 }
 const precoMelh=t=>Math.round(60*Math.pow(1.55,t)/5)*5,nvMelh=t=>2+2*t;
 const NV_PLANTA={capim:1,cenoura:1,salsa:1,trigo:2,couve:2,feijao:3,arroz:3,quiabo:4,tomate:4,berinjela:5,morango:6,abobora:7,cana:4,uva:5,alface:2,milho:3,limao:7,manga:9,laranja:8,abacate:9};
-const NV_BICHO={galinha:1,cao:1,gato:2,ovelha:3,vaca:4,porco:5};
+const NV_BICHO={galinha:1,cao:1,gato:2,ovelha:3,vaca:4,porco:5,ponei:4,cavalo:6};
 const NV_MOVEL={estante:3,geladeira:4,lareira:5};
 const VIZINHOS=['Dona Zefa','Seu Chico','Tia Nena','Seu Tonho','Dona Lurdes','Padre Bento','A venda do Zé','A escola'];
 const nivelDe=x=>Math.max(1,Math.floor((1+Math.sqrt(1+x/5))/2));

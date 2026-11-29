@@ -1,25 +1,26 @@
 /* ---------- criação: machos e fêmeas, filhotes, engorda e frigorífico; e o celeiro como armazém ---------- */
-const MAXB=40,FRIG={vaca:260,porco:170,ovelha:120,galinha:40},GEST=260,CRESCE=420;
+const cheio=t=>animais.filter(a=>a.t===t).length>=MAXB,MAXB=40,FRIG={vaca:260,porco:170,ovelha:120,galinha:40},GEST=260,CRESCE=420;
 const FILHOTE={vaca:'bezerro',porco:'leitão',ovelha:'cordeiro',galinha:'pintinho',cao:'cachorrinho',gato:'gatinho'},MACHO={vaca:'Boi',galinha:'Galo',ovelha:'Carneiro',porco:'Porco',cao:'Cachorro',gato:'Gato'};
 function criaInicio(a){if(a.sx===undefined){a.sx='f';a.peso=45;a.cria=0;a.prenha=0;a.cio=90+R()*240;}}
 const tamB=a=>(a.cria>0?.55+.45*(1-a.cria/CRESCE):1)*(1+((a.peso||50)-50)*.0016);
-const produz=a=>!a.cria&&!(a.sx==='m'&&(a.t==='galinha'||a.t==='vaca'));
+const produz=a=>!a.cria&&a.t!=='cavalo'&&a.t!=='ponei'&&!(a.sx==='m'&&(a.t==='galinha'||a.t==='vaca'));
 const valorFrig=a=>Math.round(FRIG[a.t]*(.4+.9*a.peso/100));
 const nomeB=a=>{const f=FILHOTE[a.t];return(a.cria>0?f[0].toUpperCase()+f.slice(1):a.sx==='m'?MACHO[a.t]:SP[a.t].nome)+(a.sx==='m'?' ♂':' ♀');};
 function criaPasso(a,dt){
-  criaInicio(a);
+  criaInicio(a);cavaloPasso(a,dt);
   if(a.cria>0){a.cria=Math.max(0,a.cria-dt);if(!a.cria){dizer(a.x,a.y-SP[a.t].h-6,'Cresci!');a.hop=.3;}}
   a.peso=clamp(a.peso+dt*(a.comida>50?(a.sx==='m'?.11:.07):-.05),5,100);
   if(a.sx!=='f'||a.cria>0)return;
-  if(a.prenha>0){if((a.prenha-=dt)<=0){a.prenha=0;a.cio=500+R()*300;if(animais.length<MAXB){const b=novo(a.t,nomeLivre(),R()*9|0,a.x+8,a.y+4);b.sx=R()<.5?'m':'f';b.peso=12;b.cria=CRESCE;b.prenha=0;b.cio=300+R()*200;animais.push(b);
+  if(a.prenha>0){if((a.prenha-=dt)<=0){a.prenha=0;a.cio=500+R()*300;if(!cheio(a.t)){const b=novo(a.t,nomeLivre(),R()*9|0,a.x+8,a.y+4);b.sx=R()<.5?'m':'f';b.peso=12;b.cria=CRESCE;b.prenha=0;b.cio=300+R()*200;animais.push(b);
       mimoA(a);voz(a);tocar('sino');ganha(8);aviso('Nasceu um '+FILHOTE[a.t]+' na fazenda! '+a.n+' é a mãe de '+b.n+'.');mudou();}}return;}
   if((a.cio-=dt)>0)return;a.cio=40;
-  if(feliz(a)<60||animais.length>=MAXB)return;
+  if(feliz(a)<60||cheio(a.t))return;
   const m=animais.find(b=>b.t===a.t&&b.sx==='m'&&!b.cria&&feliz(b)>=50);if(!m)return;
   a.prenha=GEST;mimoA(a);mimoA(m);dizer(a.x,a.y-SP[a.t].h-8,'Vem filhote aí!');
 }
 function fichaCria(a){
   criaInicio(a);$('fTipo').textContent=nomeB(a);$('fInfo').textContent='Peso '+Math.round(a.peso)+'%'+(a.prenha>0?' · esperando filhote':a.cria>0?' · ainda é filhote':'');
+  fichaCavalo(a);
   const b=$('bFrig'),ok=FRIG[a.t]&&!a.cria;b.parentNode.hidden=!ok;if(ok){const t='Frigorífico: +'+valorFrig(a);if(b.textContent!==t)b.textContent=t;}
 }
 function frigM(a){
@@ -71,9 +72,9 @@ ICO.vinho=g=>garrafa(g,'#5a1f3a','#f3ead8');ICO.cachaca=g=>garrafa(g,'#dff0e8','
 ICO.cerveja=g=>{g.beginPath();g.roundRect(-2.6,-2.6,4.6,7,.8);g.fillStyle='#f6b83a';g.fill();g.stroke();g.beginPath();g.roundRect(2,-1.4,2.2,3.6,1);g.fillStyle='rgba(0,0,0,0)';g.stroke();for(const x of[-2,-.3,1.4])el(g,x,-3,1.3,1.2,'#fff');};
 function fabricas3D(S,k){const{malha,lam}=k;for(const id in FAB){const f=FAB[id];malha(new THREE.BoxGeometry(44,24,26),lam('#efe2c6'),f.x,12,f.y-16);
   const tri=new THREE.Shape();tri.moveTo(-17,0);tri.lineTo(0,13);tri.lineTo(17,0);tri.lineTo(-17,0);const t=malha(new THREE.ExtrudeGeometry(tri,{depth:50,bevelEnabled:false}),lam(f.teto),f.x-25,23,f.y-16);t.rotation.y=Math.PI/2;}}
-function fabricasPasso(dt){for(const id in tanques)tanques[id]=tanques[id].map(t=>t>0?(t-dt<=0?-1:t-dt):t);GENTE.forEach(g=>{g.tonto=Math.max(0,(g.tonto||0)-dt);});
+function fabricasPasso(dt){gadoPasso();for(const id in tanques)tanques[id]=tanques[id].map(t=>t>0?(t-dt<=0?-1:t-dt):t);GENTE.forEach(g=>{g.tonto=Math.max(0,(g.tonto||0)-dt);});
   if(P.tonto>0&&R()<dt*.25)dizer(P.x,P.y-40*P.e,['Hic!','Ui, o chão mexe...','Hic! Saúde!'][R()*3|0]);}
-function fabricasDesenho(L,H){const{up,somb}=H;for(const id in FAB){const f=FAB[id],pronto1=tanques[id].some(t=>t<0),a=tanques[id].some(t=>t>0);
+function fabricasDesenho(L,H){const{up,somb}=H;cavaloDesenho(L,H);for(const id in FAB){const f=FAB[id],pronto1=tanques[id].some(t=>t<0),a=tanques[id].some(t=>t>0);
   L.push([f.y-2.5,()=>up(f.x,f.y-3,()=>{cx.beginPath();cx.roundRect(-5,-15,10,15,[5,5,0,0]);cx.fillStyle='#6b4a2a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-19,-25,38,7,2);cx.fillStyle=f.teto;cx.fill();cx.stroke();placa(f.nome,-19.8,4.6,36);cx.fillStyle='#fff';cx.fillText(f.nome,0,-19.8,36);
     for(const x of[-15,14]){el(cx,x,-5,4.6,5,'#a8744a');for(const y of[-7.5,-2.5]){cx.beginPath();cx.moveTo(x-4.2,y);cx.lineTo(x+4.2,y);cx.stroke();}}
     if(id==='cachaca'){el(cx,14,-13,3.4,3.4,'#c98a2a');if(a)for(let i=0;i<3;i++){const q=(T*.5+i/3)%1;el(cx,14+Math.sin(T*2+i)*2*q,-17-q*14,1.5+q*3,1.5+q*2.4,'rgba(240,240,240,'+(.5-q*.5)+')',0,0);}}})]);
@@ -118,3 +119,53 @@ function fabImg(id){const f=FAB[id],n=Math.min(tem(id)+(cel[id]|0),14);return re
   for(let i=0;i<n;i++){const x=208+(i%7)*14.6,y=i<7?40:66;g.save();g.translate(x,y-8);g.scale(1.7,1.7);ICO[id](g);g.restore();}
   if(!n){g.fillStyle='rgba(59,42,42,.55)';g.font='600 8px sans-serif';g.textAlign='center';g.fillText('prateleiras vazias',254,58);}
 });}
+
+/* ---------- cavalos e pôneis: montar, charrete, tocar o gado para o pasto ---------- */
+CO.cavalo=[{w:'#a8672e',k:'#4a2f1a'},{w:'#f3ead8',k:'#b9a58a'},{w:'#4a3f48',k:'#1f1a22'},{w:'#d9a45a',k:'#f6efdc'}];CO.ponei=[{w:'#c98a4b',k:'#f6efdc'},{w:'#f3ead8',k:'#c9955f'},{w:'#6a5d68',k:'#2a222a'}];
+function cavaloD(g,a,m,c,e){g.save();g.scale(e,e);quad(g,m,{rx:13,ry:6.4,leg:9.5,lw:2.5,cor:c.w,casco:'#3a2f33',hx:1.02,hy:-10.5,
+  tail(g,m){g.rotate(Math.sin(m.t*2)*.2);for(const x of[-.8,0,.8])tubo(g,c.k,1,g=>{g.moveTo(.8,0);g.quadraticCurveTo(-4+x,4,-3+x,11);});},
+  head(g,m){
+    forma(g,luz(g,c.w,-2,10,.1),g=>{g.moveTo(-6.6,9.6);g.quadraticCurveTo(-5.6,2,-2.6,-3.6);g.lineTo(2.8,-1);g.quadraticCurveTo(1,5,1.6,10.6);});
+    for(let i=0;i<5;i++)el(g,-5.6+i*.75,6.6-i*2.5,1.5,2.3,c.k,.5,0);
+    forma(g,c.w,g=>{g.moveTo(-2.6,-5.6);g.lineTo(-2,-9.2);g.lineTo(-.4,-6);});forma(g,c.w,g=>{g.moveTo(.6,-6);g.lineTo(1.8,-9.2);g.lineTo(2.6,-5.6);});
+    g.beginPath();g.roundRect(-3.4,-6.4,7.4,8,3.4);g.fillStyle=luz(g,c.w,-6.4,2,.08);g.fill();g.stroke();
+    forma(g,luz(g,c.w,-2,6,.1),g=>{g.moveTo(-.6,-1.6);g.quadraticCurveTo(1,2.4,3,4.6);g.quadraticCurveTo(6.8,5.4,7,2.6);g.quadraticCurveTo(6.4,-.6,3.6,-3.2);});
+    el(g,5.4,3.3,1.9,1.5,tom(c.w,-.22),0,0);el(g,6,2.9,.4,.5,'#3a2f33',0,0);el(g,-1.4,-6.6,1.9,1.5,c.k,-.3,0);
+    olho(g,1.3,-2.4,.9,m);
+  }});g.restore();}
+SP.cavalo={nome:'Cavalo',preco:300,vel:40,som:'Hiiin!',prod:'presente',val:0,w:36,h:28,sfx:'relincho',desc:'Para os adultos montarem, puxar a charrete e tocar o gado.',draw(g,a,m){cavaloD(g,a,m,CO.cavalo[a.c],1);}};
+SP.ponei={nome:'Pônei',preco:180,vel:34,som:'Hiin!',prod:'presente',val:0,w:27,h:21,sfx:'relincho',desc:'Para a filha montar.',draw(g,a,m){cavaloD(g,a,m,CO.ponei[a.c],.74);}};
+FILHOTE.cavalo='potro';FILHOTE.ponei='potrinho';MACHO.cavalo='Cavalo';MACHO.ponei='Pônei';
+const montaria=t=>t==='cavalo'||t==='ponei',PASTO={x:650,y:306,r:74};let gado=false,pastoDia=-1;
+function desmonta(p){p=p||P;const h=p.mont;if(!h)return;p.mont=null;p.char=false;h.st='idle';h.wait=2;h.x=p.x+12;h.y=p.y+2;if(gado){gado=false;animais.forEach(a=>{if(a.t==='vaca')a.vem=0;});}}
+function monta(h,char){
+  if(cena!=='fazenda')return;if(h.cria>0)return aviso(h.n+' ainda é filhote.');
+  if(h.t==='ponei'&&P.id!=='filha')return aviso('O pônei é pequeno: só a filha pode montar. Troque de pessoa no nome lá em cima.');
+  if(h.t==='cavalo'&&P.id==='filha')return aviso('O cavalo é grande demais para a filha: ela monta o pônei.');
+  if(animais.some(a=>a.st==='mont'&&a===h))return;desmonta();P.mont=h;P.char=!!char;h.st='mont';acordar(h);P.rota=[];P.x=P.tx=h.x;P.y=P.ty=h.y;voz(h);dizer(P.x,P.y-50,char?'Eia, charrete!':'Upa, '+h.n+'!');
+}
+function tocaGado(){
+  if(!P.mont)return;gado=!gado;const n=animais.filter(a=>a.t==='vaca'&&!a.cria).length;if(gado&&!n){gado=false;return aviso('Não há vacas nem bois adultos para tocar.');}
+  if(!gado)animais.forEach(a=>{if(a.t==='vaca')a.vem=0;});tocar('sino');aviso(gado?'Eia, boiada! As vacas e os bois seguem o cavalo. Leve-os ao pasto, à direita da fazenda, ou de volta ao curral.':'Boiada solta: ficam por aqui.');
+}
+function cavaloPasso(a,dt){
+  if(P.mont===a&&a.st!=='mont'){P.mont=null;P.char=false;gado=false;}
+  if(a.st==='mont'){const d=P.char?17:0;a.x=P.x+P.dir*d;a.y=P.y+.3;a.dir=P.dir;a.mov=P.mov;if(P.mov)a.ph+=dt*11;if(P.mont!==a||cena!=='fazenda'){a.st='idle';a.wait=1;}}
+  if(gado&&a.t==='vaca'&&!a.cria&&a.st!=='sleep')a.vem=1;
+  if(!noite&&Math.hypot(a.x-PASTO.x,a.y-PASTO.y)<PASTO.r&&(a.t==='vaca'||a.t==='ovelha'||montaria(a.t)))a.comida=Math.min(100,a.comida+dt*1.3);
+}
+function gadoPasso(){
+  if(cena!=='fazenda'&&P.mont)desmonta();if(!gado||!P.mont)return;const d=Math.floor(relogio/DIA);
+  if(pastoDia!==d&&Math.hypot(P.x-PASTO.x,P.y-PASTO.y)<PASTO.r&&animais.some(a=>a.t==='vaca'&&Math.hypot(a.x-PASTO.x,a.y-PASTO.y)<PASTO.r)){pastoDia=d;ganha(10);mimo(P.x,P.y-50);aviso('A boiada chegou ao pasto! No pasto o gado come capim sozinho durante o dia. Toque em "Soltar a boiada" para os deixar aqui.');}
+}
+function fichaCavalo(a){
+  const ok=montaria(a.t)&&!a.cria&&cena==='fazenda',m=P.mont===a;$('bMont').parentNode.hidden=!ok;$('bGado').parentNode.hidden=!(ok&&m);if(!ok)return;
+  const t=m?'Desmontar':'Montar';if($('bMont').textContent!==t)$('bMont').textContent=t;$('bChar').hidden=m||a.t==='ponei';
+  const g=gado?'Soltar a boiada':'Tocar o gado';if($('bGado').textContent!==g)$('bGado').textContent=g;
+}
+function cavaloDesenho(L,H){const{up,fl,txt}=H;
+  fl(PASTO.x,PASTO.y,()=>{cx.setLineDash([3,3]);cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=.8;cx.beginPath();cx.ellipse(0,0,PASTO.r,PASTO.r*.62,0,0,TAU);cx.stroke();cx.setLineDash([]);pronto(cx);});
+  L.push([PASTO.y-40,()=>up(PASTO.x,PASTO.y-40,()=>{cx.beginPath();cx.roundRect(-1.3,-13,2.6,13,1);cx.fillStyle='#a8744a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-13,-22,26,10,2);cx.fillStyle='#9fd46a';cx.fill();cx.stroke();placa('Pasto',-14.6,5.4,24);})]);
+  if(P.mont&&P.char&&cena==='fazenda')L.push([P.y+.1,()=>up(P.x,P.y,()=>{const w=T*(P.mov?9:0);tubo(cx,'#8a5a34',1,g=>{g.moveTo(6,-9);g.lineTo(20,-12);});cx.beginPath();cx.roundRect(-12,-14,20,7,2);cx.fillStyle='#c4453a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-13,-20,4,8,1);cx.fillStyle='#a8362e';cx.fill();cx.stroke();
+    cx.save();cx.translate(-2,-5.4);cx.rotate(w);el(cx,0,0,5.4,5.4,'#e8cfa2');for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(-5.4*Math.cos(i*.785),-5.4*Math.sin(i*.785));cx.lineTo(5.4*Math.cos(i*.785),5.4*Math.sin(i*.785));cx.stroke();}cx.restore();el(cx,-2,-5.4,1.2,1.2,'#6b4a2a');},P.dir*1.2,1.2)]);
+}

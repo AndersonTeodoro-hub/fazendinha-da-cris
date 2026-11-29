@@ -12,7 +12,7 @@ VZS.forEach(v=>Object.assign(v,{x:v.gx-40,y:v.n?132:446,dir:1,ph:0,mov:false,wai
 const LOTES=[{gx:MEU,n:1,meu:1,k:'tomate',casa:'#fbefd2',teto:'#c8553d',bichos:['vaca','galinha','cao']}].concat(VZS),gy=v=>v.n?CERCA:SULY;
 const FALAS=['Esse ano a chuva veio na hora certa, graças a Deus.','O papagaio da sua fazenda já contou a novidade para a rua inteira.','Quem planta com carinho colhe em dobro.','Passe lá em casa para um café qualquer dia.','No mercado a caixa de sementes sai bem mais em conta.','Churrasco na praça junta a vizinhança toda.','Bicho bem tratado dá produto melhor, pode reparar.','Seu Chico, o mascate, só aparece dia sim, dia não.'];
 let picape={x:MEU+44,y:ry(MEU+44)-6,dir:1},suj=0,carga=[],hospede=null,churras=null,churDia=-1,cidDia=-1,viuCidade=false,motor=0;
-const velP=()=>P.nada?46:(P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas))*(P.tonto>0?.8:1);
+const velP=()=>P.nada?46:P.mont&&cena==='fazenda'?(P.char?140:175):(P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas))*(P.tonto>0?.8:1);
 const pMerc=k=>Math.ceil(VENDA[k]*(1.25+.02*melh.balanca));
 const campainha=()=>{osc(1050,.5,{v:.4});osc(830,.8,{v:.4,t:.28});};
 
@@ -37,7 +37,7 @@ const ponte=tx=>{P.rota=!P.carro&&(P.x-RIOX)*(tx-RIOX)<0?[[RIOX+(P.x<RIOX?-30:30
 function vai(x,y,m){ponte(x);P.tx=x;P.ty=P.carro?ry(x)-6:y;P.meta=m;}
 function cidadeAlvo(x,y){if(P.nada){if(!naLagoa(x,y,1.15))return saiLagoa();P.rota=[];P.tx=x;P.ty=y;return;}x=clamp(x,10,CIW-10);ponte(x);P.tx=x;P.ty=P.carro?ry(P.tx)-6:clamp(y,CERCA+2,SULY-2);}
 function irCidade(){
-  cena='cidade';P.rota=[];P.x=P.tx=MEU;P.y=P.ty=CERCA+16;P.meta=null;P.carro=false;sel=null;baixo=false;cinto();tocar('porta');if(F3.salta)F3.salta();
+  desmonta();  cena='cidade';P.rota=[];P.x=P.tx=MEU;P.y=P.ty=CERCA+16;P.meta=null;P.carro=false;sel=null;baixo=false;cinto();tocar('porta');if(F3.salta)F3.salta();
   if(!viuCidade){viuCidade=true;aviso('Esta é a rua das fazendas. Toque no portão de um vizinho para chamar, vá ao mercado no fim da estrada e use a picape para trazer as compras. Cuidado com a lama!');}gravar();
 }
 const cargaTxt=()=>{const o={};carga.forEach(([k,q])=>o[k]=(o[k]|0)+q);return Object.keys(o).map(k=>qtd(o[k],k)).join(', ');};
