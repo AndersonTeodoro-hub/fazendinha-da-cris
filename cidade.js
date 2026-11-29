@@ -12,7 +12,7 @@ VZS.forEach(v=>Object.assign(v,{x:v.gx-40,y:v.n?132:446,dir:1,ph:0,mov:false,wai
 const LOTES=[{gx:MEU,n:1,meu:1,k:'tomate',casa:'#fbefd2',teto:'#c8553d',bichos:['vaca','galinha','cao']}].concat(VZS),gy=v=>v.n?CERCA:SULY;
 const FALAS=['Esse ano a chuva veio na hora certa, graças a Deus.','O papagaio da sua fazenda já contou a novidade para a rua inteira.','Quem planta com carinho colhe em dobro.','Passe lá em casa para um café qualquer dia.','No mercado a caixa de sementes sai bem mais em conta.','Churrasco na praça junta a vizinhança toda.','Bicho bem tratado dá produto melhor, pode reparar.','Seu Chico, o mascate, só aparece dia sim, dia não.'];
 let picape={x:MEU+44,y:ry(MEU+44)-6,dir:1},suj=0,carga=[],hospede=null,churras=null,churDia=-1,cidDia=-1,viuCidade=false,motor=0;
-const velP=()=>P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas);
+const velP=()=>(P.carro?230*(1-.35*suj/100):84*(1+.06*melh.botas))*(P.tonto>0?.8:1);
 const pMerc=k=>Math.ceil(VENDA[k]*(1.25+.02*melh.balanca));
 const campainha=()=>{osc(1050,.5,{v:.4});osc(830,.8,{v:.4,t:.28});};
 
@@ -60,14 +60,14 @@ function lavar(){
   if(!suj){mimo(picape.x,picape.y-30);dizer(picape.x,picape.y-38,'Brilhando!');ganha(4);}else dizer(picape.x,picape.y-38,'Esfrega, esfrega...');gravar();
 }
 function cidadeChega(m){
-  if(m==='rua')irCidade();else if(m==='lar')irFazenda();else if(m==='picape')sobe();else if(m==='lavar')lavar();else if(m==='mercado')mercadoM();else if(m==='churras')churrasM();
+  if(m==='rua')irCidade();else if(m==='lar')irFazenda();else if(m==='picape')sobe();else if(m==='lavar')lavar();else if(m==='celeiro'){tocar('porta');celeiroM();}else if(typeof m==='string'&&m.startsWith('fab:'))fabricaM(m.slice(4));else if(m==='mercado')mercadoM();else if(m==='churras')churrasM();
   else if(m==='hosp'){if(hospede)vizM(hospede.i);}
   else if(typeof m==='string'&&m.startsWith('viz')){const v=VZS[+m.slice(3)];campainha();dizer(v.gx,gy(v)-34,'Ó de casa!');v.chama=true;}
   else return false;
   return true;
 }
 function cidadePasso(dt){
-  const d=Math.floor(relogio/DIA),ph=relogio%DIA/DIA;descargaPasso(dt);
+  const d=Math.floor(relogio/DIA),ph=relogio%DIA/DIA;descargaPasso(dt);fabricasPasso(dt);
   if(d!==cidDia&&jogadora){cidDia=d;cidadeDia(d);}
   if(hospede){const v=VZS[hospede.i];
     if(hospede.st===0&&ph>=hospede.ph){hospede.st=1;campainha();aviso('Tem visita! '+v.nome+' está no portão da fazenda e quer falar com você.');}
@@ -80,7 +80,7 @@ function cidadePasso(dt){
   else if(P.mov&&Math.abs(P.x-MEU)<9&&P.y<CERCA+5)return irFazenda();
   if(!P.carro){const q=xr(P.y);if(Math.abs(P.x-q)<19&&Math.abs(P.y-ry(RIOX))>20){P.x=q+(P.x<q?-19:19);if(!P.rota.length){P.tx=P.x;P.ty=P.y;}}}
   VZS.forEach((v,i)=>{v.mov=false;const g=gy(v),dentro=v.n?g-8:g+8,fora=v.n?v.y>g-3:v.y<g+3;
-    if(churras){if(ir(v,PRACA.x-44+i*30,PRACA.y+14+(i%2)*8,44,dt,1)){v.dir=PRACA.x>v.x?1:-1;if(R()<dt*.12)dizer(v.x,v.y-40,['Que churrasco bom!','Passa a farofa!','Viva a vizinhança!','Tá no ponto!'][R()*4|0]);}}
+    if(churras){if(ir(v,PRACA.x-44+i*30,PRACA.y+14+(i%2)*8,44,dt,1)){v.dir=PRACA.x>v.x?1:-1;if(R()<dt*.12)dizer(v.x,v.y-40,(churras.beb?['Hic!','Saúde!','Mais uma rodada!','Ui, o chão mexe...']:['Que churrasco bom!','Passa a farofa!','Viva a vizinhança!','Tá no ponto!'])[R()*4|0]);}}
     else if(hospede&&hospede.i===i&&hospede.st===1){v.x=v.gx;v.y=dentro;}
     else if(v.chama){if(ir(v,v.gx,dentro,50,dt,1)){v.dir=P.x>v.x?1:-1;if(Math.abs(P.x-v.gx)<44){v.chama=false;tocar('carinho');vizM(i);}}}
     else{if(fora){ir(v,v.gx,dentro,50,dt,1);return;}if((v.wait-=dt)<=0){v.wait=3+R()*6;v.tx=v.gx-160+R()*320;v.ty=v.n?118+R()*44:438+R()*26;}ir(v,v.tx,v.ty,26,dt,1);}});
@@ -96,6 +96,7 @@ function cidadeToque(x,y){
 }
 function cidadeToqueFaz(x,y){
   if(hospede&&hospede.st===1&&bate({x:PORTAO.x-18,y:PORTAO.y+5},24,36,x,y)){P.rota=[];P.tx=PORTAO.x-36;P.ty=PORTAO.y+7;P.meta='hosp';return true;}
+  if(bate({x:35,y:TOP-3},66,60,x,y)){P.rota=[];P.tx=40;P.ty=TOP+8;P.meta='celeiro';return true;}
   if(bate(PORTAO,34,44,x,y)){P.rota=[];P.tx=WW-8;P.ty=PORTAO.y;P.meta='rua';return true;}
   return false;
 }
@@ -175,9 +176,10 @@ function mercadoM(aba){
 function churrasM(){
   const d=Math.floor(relogio/DIA),ks=DESPENSA.filter(k=>tem(k)).sort((a,b)=>(b==='peixe')-(a==='peixe')||VENDA[a]-VENDA[b]),tot=ks.reduce((s,k)=>s+inv[k],0),feito=churDia===d;
   abrir('<h2>Churrasco na praça</h2><p>Chame a vizinhança para um churrasco entre amigos. Você leva 3 comidas da mochila (peixe primeiro, depois ovos, leite e colheitas).</p><p>Todos os vizinhos ganham 8 de amizade, quem está nas suas mãos fica com a energia cheia e você ganha 15 de XP.</p>'+
-    '<button type="button" id="acende"'+(feito||tot<3||churras?' disabled':'')+'>'+(feito?'Já houve churrasco hoje':tot<3?'Faltam comidas: tem '+tot+' de 3':'Acender a churrasqueira')+'</button><button type="button" id="sairM">Fechar</button>');ligar(churrasM);
+    '<button type="button" id="acende"'+(feito||tot<3||churras?' disabled':'')+'>'+(feito?'Já houve churrasco hoje':tot<3?'Faltam comidas: tem '+tot+' de 3':'Acender a churrasqueira')+'</button><button type="button" id="brinde"'+(feito||tot<3||churras||!Object.keys(BEB).some(tem)?' disabled':'')+'>Churrasco com bebida: leva também 1 vinho, cerveja ou cachaça</button><p><small>Com bebida a festa dura mais, a amizade sobe mais 4 e todos os adultos ficam tontos.</small></p><button type="button" id="sairM">Fechar</button>');ligar(churrasM);
   $('acende').onclick=()=>{let n=3;for(const k of ks)while(n&&tem(k)){inv[k]--;if(!inv[k])delete inv[k];n--;}
-    churDia=d;churras={t:40};P.energia=100;tocar('fogo');VZS.forEach(v=>{v.chama=false;amizade(v,8);});ganha(15);conta('churras',1);mimo(P.x,P.y-36);mudou();fechar();aviso('A churrasqueira está acesa e a vizinhança vem chegando!');};
+    churDia=d;churras={t:40};P.energia=EMAX;tocar('fogo');VZS.forEach(v=>{v.chama=false;amizade(v,8);});ganha(15);conta('churras',1);mimo(P.x,P.y-36);mudou();fechar();aviso('A churrasqueira está acesa e a vizinhança vem chegando!');};
+  $('brinde').onclick=()=>{const k=Object.keys(BEB).find(tem);if(!k)return;soma(k,-1);$('acende').onclick();churras.t=55;churras.beb=true;if(P.id!=='filha')P.tonto=45;VZS.forEach(v=>amizade(v,4));aviso('Churrasco com '+NOME[k].toLowerCase()+'! A vizinhança brinda e já está todo mundo meio tonto.');};
 }
 
 /* ---------- desenhos ---------- */
@@ -246,18 +248,19 @@ function cidadeDesenho(L,H){
     for(let j=0;j<18;j++){const x=v.gx-66+(j%6)*20,y=r0+(j/6|0)*22;L.push([y,()=>up(x,y,()=>planta(cx,v.k,1,false,T+j),1.25)]);}
     v.bichos.forEach((t,j)=>{const x=v.gx-160+j*34,y=(v.n?150:540)-(j%2)*8;L.push([y,()=>{somb(x,y,SP[t].w);up(x,y,()=>SP[t].draw(cx,{c:0},MODELO),(j%2?-1:1)*ESC,ESC);}]);});
     for(const[dx,dy]of[[160,v.n?44:462],[-172,v.n?40:458],[40,v.n?40:548]])L.push([dy,()=>up(v.gx+dx,dy,()=>arvore(cx,0,0,sorte(3+i*5+dx)))]);
-    if(!v.meu){const n=VZS.indexOf(v);if(!(hospede&&hospede.i===n&&hospede.st===1))L.push([v.y,()=>{somb(v.x,v.y,13);up(v.x,v.y,()=>pessoa(cx,v,T,v.o),1.2);if(!churras&&(v.quer||v.trocas.length))up(v.x,v.y,()=>{cx.translate(0,-41-Math.abs(Math.sin(T*3+n))*1.5);cx.scale(.7,.7);ICO.presente(cx);});}]);}
+    if(!v.meu){const n=VZS.indexOf(v);if(!(hospede&&hospede.i===n&&hospede.st===1))L.push([v.y,()=>{somb(v.x,v.y,13);up(v.x,v.y,()=>{if(churras&&churras.beb)cx.rotate(Math.sin(T*5+n)*.13);pessoa(cx,v,T,v.o);},1.2);if(!churras&&(v.quer||v.trocas.length))up(v.x,v.y,()=>{cx.translate(0,-41-Math.abs(Math.sin(T*3+n))*1.5);cx.scale(.7,.7);ICO.presente(cx);});}]);}
   });
   for(let i=0;i<27;i++){const x=40+i*86,y=ry(x)+(i%2?66:-62);if(y<CERCA+14||y>SULY-8||LOTES.some(v=>Math.abs(x-v.gx)<30)||Math.abs(x-PRACA.x)<90||Math.abs(x-MERC.x)<110||Math.abs(x-RIOX)<44)continue;L.push([y,()=>up(x,y,()=>arvore(cx,0,0,sorte(5+i*3)))]);}
   L.push([PRACA.y,()=>{somb(PRACA.x,PRACA.y,26);up(PRACA.x,PRACA.y,()=>churrasqueira(cx,!!churras,T),1.3);if(!churras)up(PRACA.x,PRACA.y,()=>txt('Praça do churrasco',6,-30,'#fff',4.6));}]);
   L.push([CERCA+1,()=>up(MERC.x,CERCA,()=>txt('Entrada do mercado',0,-3,'#fff',4.6))]);
   L.push([picape.y,()=>{somb(picape.x,picape.y,46);up(picape.x,picape.y,()=>{cx.rotate(Math.atan((ry(picape.x+5)-ry(picape.x-5))/10)*picape.dir);picapeD(cx,carga.length,P.carro,suj);},picape.dir*1.3,1.3);}]);
-  if(!P.carro&&!dormindo)L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>pessoa(cx,P,T,opc(P)),P.e);}]);
+  if(!P.carro&&!dormindo)L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>{if(P.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,P,T,opc(P));},P.e);}]);
 }
 /* o portão e a visita, vistos de dentro da fazenda */
 function cidadeFazenda(L,H){
   const{up,fl,somb,txt}=H;
   ondas(fl,ONDAS_F);
+  L.push([TOP-2,()=>up(35,TOP-2,()=>txt('Celeiro',0,-47,'#fff',5.5))]);fabricasDesenho(L,H);
   GENTE.forEach(f=>{if(f===P||f.dentro||!f.tarefa||f.energia<=0||!USA[f.tarefa])return;const k=USA[f.tarefa];
     if(f.usa>0)L.push([f.y+.3,()=>up(f.x,f.y,()=>{cx.translate(f.dir*9,-15);cx.rotate(Math.sin(T*13)*.55*f.dir);cx.scale(.85,.85);ICO[k](cx);},f.e)]);
     else if(f.alvo)L.push([f.y+.3,()=>up(f.x,f.y,()=>{cx.translate(0,-39);cx.beginPath();cx.roundRect(-5.5,-6,11,10.5,3.5);cx.fillStyle='#fff';cx.fill();cx.stroke();cx.scale(.55,.55);cx.translate(0,3);ICO[k](cx);},f.e)]);});

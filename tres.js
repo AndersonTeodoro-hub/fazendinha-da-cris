@@ -57,7 +57,7 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
       /* estrada de terra que sai do portão para a cidade, com as primeiras casas ao longe */
       const est=new THREE.Mesh(new THREE.PlaneGeometry(900,40),new THREE.MeshBasicMaterial({color:'#cfa877'}));est.rotation.x=-Math.PI/2;est.position.set(WW+438,.06,PORTAO.y);sc.add(est);
       [[150,'#f6d9a8','#2f7a74'],[250,'#e9eef5','#3f68a8'],[350,'#fbe3ec','#a8486e']].forEach(([d,p,t])=>{malha(new THREE.BoxGeometry(46,24,34),lam(p),WW+d,12,PORTAO.y-52);const c=malha(new THREE.ConeGeometry(36,18,4),lam(t),WW+d,33,PORTAO.y-52);c.rotation.y=Math.PI/4;});
-      rio3D(sc,[RIO_L,RIO_S]);
+      rio3D(sc,[RIO_L,RIO_S]);fabricas3D(sc,{malha,lam});
       /* casa por dentro: chão e parede do fundo em 3D */
       scH=new THREE.Scene();scH.background=new THREE.Color('#2a1f24');
       const piso=new THREE.Mesh(new THREE.PlaneGeometry(CW,182),new THREE.MeshBasicMaterial({map:tex(CW,182,8,g=>{g.fillStyle='#2a1f24';g.fillRect(0,0,CW,40);
@@ -145,8 +145,8 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
       cx.fillStyle='rgba(255,255,255,'+Math.abs(Math.sin(i.t*3))+')';cx.beginPath();cx.moveTo(4,-6.5);cx.lineTo(4.6,-5.1);cx.lineTo(6,-4.5);cx.lineTo(4.6,-3.9);cx.lineTo(4,-2.5);cx.lineTo(3.4,-3.9);cx.lineTo(2,-4.5);cx.lineTo(3.4,-5.1);cx.fill();});}]));
     animais.forEach(a=>L.push([a.y,()=>{const sp=SP[a.t],pulo=a.hop>0?Math.sin(Math.PI*(1-a.hop/.3))*6:0;
       if(a===sel)anel(a.x,a.y,sp.w*.6,'#f6c945','rgba(255,240,150,.25)');
-      somb(a.x,a.y,sp.w,1-pulo*.04);up(a.x,a.y,()=>{cx.translate(0,-pulo/ESC);sp.draw(cx,a,estado(a));},a.dir*ESC,ESC);}]));
-    if(!dormindo)GENTE.forEach(f=>{if(f===P||!f.dentro)L.push([f.y,()=>{if(f===P)anel(f.x,f.y,8*f.e,'#fff','rgba(255,255,255,.2)');else somb(f.x,f.y,11*f.e);up(f.x,f.y,()=>pessoa(cx,f,T,opc(f)),f.e);}]);});
+      const e=ESC*tamB(a);somb(a.x,a.y,sp.w*tamB(a),1-pulo*.04);up(a.x,a.y,()=>{cx.translate(0,-pulo/ESC);sp.draw(cx,a,estado(a));},a.dir*e,e);}]));
+    if(!dormindo)GENTE.forEach(f=>{if(f===P||!f.dentro)L.push([f.y,()=>{if(f===P)anel(f.x,f.y,8*f.e,'#fff','rgba(255,255,255,.2)');else somb(f.x,f.y,11*f.e);up(f.x,f.y,()=>{if(f.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,f,T,opc(f));},f.e);}]);});
     if(bola&&!bola.leva)L.push([bola.y,()=>{somb(bola.x,bola.y,6);up(bola.x,bola.y,()=>{cx.translate(0,-2.5-bola.z);ICO.bola(cx);});}]);
     extrasDesenho(L,{up,fl,somb,P3,txt});vidaDesenho(L,{up,fl,somb,P3,txt});cidadeFazenda(L,{up,fl,somb,txt});
     L.sort((a,q)=>a[0]-q[0]).forEach(l=>l[1]());

@@ -7,6 +7,8 @@ Object.entries({cao:'latido',gato:'miau',galinha:'cacarejo',ovelha:'bale',porco:
 
 /* ---------- dados ---------- */
 const PLANTAS={
+ uva:{nome:'Uva',sem:8,t:210,janela:420,v:14,n:2},
+ cana:{nome:'Cana-de-açúcar',sem:6,t:180,janela:420,v:10,n:3},
  capim:{nome:'Capim',sem:2,t:60,janela:400,racao:3},
  trigo:{nome:'Trigo',sem:3,t:120,janela:360,racao:2},
  salsa:{nome:'Salsa',sem:3,t:70,janela:300,v:7},
@@ -30,8 +32,8 @@ const RECEITAS={
  bolo:{nome:'Bolo de morango',ing:{morango:1,ovo:1,leite:1},v:80},
  torta:{nome:'Torta de abóbora',ing:{abobora:1,leite:1,ovo:1},v:120}
 };
-const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente'};
-const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2};
+const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente',vinho:'Vinho',cerveja:'Cerveja',cachaca:'Cachaça'};
+const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2,vinho:90,cerveja:40,cachaca:70};
 for(const k in PLANTAS)if(PLANTAS[k].v){NOME[k]=PLANTAS[k].nome;VENDA[k]=PLANTAS[k].v;}
 for(const k in RECEITAS){NOME[k]=RECEITAS[k].nome;VENDA[k]=RECEITAS[k].v;}
 const DESPENSA=['ovo','leite'].concat(Object.keys(PLANTAS).filter(k=>PLANTAS[k].v)).sort((a,b)=>VENDA[a]-VENDA[b]);
@@ -62,7 +64,7 @@ let inv={racao:5,s_cenoura:4,s_capim:2},semente='cenoura',casa={parede:0,moveis:
 const MAXC=60,novoCant=i=>({x:i<44?58+i%4*32:186+(i-44)%2*32,y:i<44?(i<12?246:270)+(i/4|0)*26:348+((i-44)/2|0)*26,lavrado:i<12,k:null,g:0,agua:0,seco:0,pronto:0,morta:false});
 const canteiros=[];for(let i=0;i<12;i++)canteiros.push(novoCant(i));
 const arvores=[[330,214],[376,242],[424,210],[454,266],[330,430],[440,424],[448,350],[505,176],[600,230],[730,200],[560,330],[650,392],[716,300],[486,500],[300,480],[262,452],[716,526]].map(([x,y],i)=>({x,y,i,hp:3,t:0,total:REBROTA,treme:0}));
-const pessoaNova=(id,x,y,e,o)=>({id,x,y,tx:x,ty:y,dir:1,ph:0,mov:false,meta:null,rota:[],wait:1,pausa:0,e,o,energia:100,tarefa:'',dentro:false,comeu:false});
+const EMAX=500,pessoaNova=(id,x,y,e,o)=>({id,x,y,tx:x,ty:y,dir:1,ph:0,mov:false,meta:null,rota:[],wait:1,pausa:0,e,o,energia:EMAX,tarefa:'',dentro:false,comeu:false});
 const GENTE=[pessoaNova('mae',240,170,1.2,{saia:1,avental:1,cor:'#e0475a',cab:'#6b3a1f',tranca:1,chapeu:1,fita:'#e0475a'}),
   pessoaNova('ele',424,TOP+30,1.3,{cor:'#e9a23a',cab:'#4a2f1a',chapeu:1,fita:'#3f6fb5',barba:1,f:1.7}),
   pessoaNova('filha',378,TOP+34,.85,{saia:1,cor:'#b58cf0',cab:'#6b3a1f',laco:1,f:4.1})];
@@ -139,10 +141,10 @@ function tocar(n,x,y){let v=.42;if(x!==undefined){if(cena!=='fazenda')return;v*=
 const voz=a=>tocar(SP[a.t].sfx,a.x,a.y);
 
 /* ---------- gravar ---------- */
-function gravar(){if(!jogadora)return;try{localStorage.setItem('fazendinhaHD',JSON.stringify({v:4,mv:2,fe:feitos,cid:cidadeSalva(),melh,px:cena==='cidade'?WW-28:Math.round(P.x),py:cena==='cidade'?PORTAO.y:Math.round(P.y),it:itens.map(i=>[i.k,Math.round(i.x),Math.round(i.y)]),visita,ninho,peixes,xp,pedidos,diaPed,jogadora,moedas,som,t:Date.now(),relogio,dormindo,dormNoite,inv,semente,casa,familia,fogo,tvOn,
+function gravar(){if(!jogadora)return;try{localStorage.setItem('fazendinhaHD',JSON.stringify({v:4,em:1,tq:tanques,mv:2,fe:feitos,cid:cidadeSalva(),melh,px:cena==='cidade'?WW-28:Math.round(P.x),py:cena==='cidade'?PORTAO.y:Math.round(P.y),it:itens.map(i=>[i.k,Math.round(i.x),Math.round(i.y)]),visita,ninho,peixes,xp,pedidos,diaPed,jogadora,moedas,som,t:Date.now(),relogio,dormindo,dormNoite,inv,semente,casa,familia,fogo,tvOn,
   ativo:GENTE.indexOf(P),gente:GENTE.map(p=>[Math.round(p.energia),p.tarefa]),
   h:canteiros.map(c=>({lavrado:c.lavrado,k:c.k,g:c.g,agua:c.agua,seco:c.seco,pronto:c.pronto,morta:c.morta})),arv:arvores.map(a=>[a.hp,a.t]),
-  a:animais.map(a=>({t:a.t,n:a.n,c:a.c,x:Math.round(a.x),y:Math.round(a.y),comida:a.comida,agua:a.agua,amor:a.amor}))}));}catch(e){}}
+  ce:cel,a:animais.map(a=>({sx:a.sx,peso:Math.round(a.peso||45),cria:Math.round(a.cria||0),prenha:Math.round(a.prenha||0),t:a.t,n:a.n,c:a.c,x:Math.round(a.x),y:Math.round(a.y),comida:a.comida,agua:a.agua,amor:a.amor}))}));}catch(e){}}
 function ler(){try{return JSON.parse(localStorage.getItem('fazendinhaHD'));}catch(e){return null;}}
 
 /* ---------- chão ---------- */
@@ -264,7 +266,8 @@ function atualizar(a,dt){
   const sp=SP[a.t],f=feliz(a);
   a.comida=Math.max(0,a.comida-dt*70/900);a.agua=Math.max(0,a.agua-dt*70/800);a.amor=Math.max(0,a.amor-dt*70/600);
   a.hop=Math.max(0,a.hop-dt);a.cd=Math.max(0,a.cd-dt);a.acordado=Math.max(0,a.acordado-dt);a.vem=Math.max(0,a.vem-dt);a.fala=Math.max(0,a.fala-dt);a.mov=false;
-  if(f>=55&&(a.prod-=dt)<=0){a.prod=(150+R()*100)*(1-.06*(a.t==='galinha'?melh.galinheiro:melh.ordenha));if(a.t==='galinha'&&ninho<12+4*melh.galinheiro)ninho++;else if(itens.length<14){itens.push({k:sp.prod,x:clamp(a.x-a.dir*(sp.w/2+2),10,WW-10),y:a.y+2,t:0});tocar('pop',a.x,a.y);}}
+  criaPasso(a,dt);
+  if(f>=55&&produz(a)&&(a.prod-=dt)<=0){a.prod=(150+R()*100)*(1-.06*(a.t==='galinha'?melh.galinheiro:melh.ordenha));if(a.t==='galinha'&&ninho<12+4*melh.galinheiro)ninho++;else if(itens.length<14){itens.push({k:sp.prod,x:clamp(a.x-a.dir*(sp.w/2+2),10,WW-10),y:a.y+2,t:0});tocar('pop',a.x,a.y);}}
   if(a.st!=='sleep'&&a.st!=='eat'&&R()<dt/45)voz(a);
   if((a.th-=dt)<=0){a.th=.5;pensar(a);}
   switch(a.st){
@@ -305,7 +308,7 @@ const ORDEM={'':'Vou descansar um pouco.',regar:'Vou regar a horta!',lavrar:'Vou
 function familiaPasso(f,dt){
   f.mov=false;f.alvo=null;f.usa=Math.max(0,(f.usa||0)-dt);
   if(f.dentro){if(!refeicao&&!noite){f.dentro=false;f.x=PORTA.x+(R()-.5)*14;f.y=PORTA.y+4;f.wait=0;}return;}
-  if(refeicao||noite){if(ir(f,PORTA.x,PORTA.y,62,dt,3)){f.dentro=true;if(refeicao&&!f.comeu){f.comeu=true;f.energia=Math.max(f.energia,refeicao.q);}}return;}
+  if(refeicao||noite){if(ir(f,PORTA.x,PORTA.y,62,dt,3)){f.dentro=true;if(refeicao&&!f.comeu){f.comeu=true;f.energia=Math.max(f.energia,refeicao.q*EMAX/100);}}return;}
   if(f.tarefa&&f.energia>0){
     const t=alvoTarefa(f);f.alvo=t||null;if((f.pausa-=dt)>0)return;
     if(t){const pl=f.tarefa==='regar'||f.tarefa==='lavrar'||f.tarefa==='colher',ar=f.tarefa==='lenha';
@@ -322,7 +325,7 @@ function refeicoes(){
     refeicao={tipo:m,q:[40,60,80,100][n]};mudou();tocar('sino');
     aviso('A vovó chamou para '+(m==='almoço'?'o almoço':'a janta')+'! '+(n===3?'Mesa farta: energia cheia para quem comer.':n?'Só havia '+n+' ingrediente'+(n>1?'s':'')+' na despensa, a refeição dá menos energia.':'A despensa estava vazia, só saiu uma sopa rala. Guarde ovos, leite e colheitas na mochila.'));}
   else if(!m&&refeicao){refeicao=null;GENTE.forEach(p=>p.comeu=false);}
-  if(refeicao&&cena==='casa'&&!P.comeu&&P.x>154&&P.y<112){P.comeu=true;P.energia=Math.max(P.energia,refeicao.q);mimo(P.x,P.y-36);dizer(P.x,P.y-40,'Que delícia, vovó!');tocar('comer');}
+  if(refeicao&&cena==='casa'&&!P.comeu&&P.x>154&&P.y<112){P.comeu=true;P.energia=Math.max(P.energia,refeicao.q*EMAX/100);mimo(P.x,P.y-36);dizer(P.x,P.y-40,'Que delícia, vovó!');tocar('comer');}
 }
 let baixo=false,segue=false,travado=false,pt={x:0,y:0,sx:0,sy:0,t:0};const pintados=new Set();
 function passo(dt){
@@ -389,7 +392,7 @@ function toque(x,y){
   if(cena==='cidade')return cidadeToque(x,y);
   for(let i=itens.length-1;i>=0;i--)if(bate(itens[i],22,14,x,y)){apanhar(i);return;}
   if(bate({x:400,y:TOP+1},22,28,x,y)){P.tx=400;P.ty=TOP+7;P.meta='casa';return;}
-  if(extrasToque(x,y)||vidaToque(x,y)||cidadeToqueFaz(x,y))return;
+  if(extrasToque(x,y)||vidaToque(x,y)||cidadeToqueFaz(x,y)||fabricaToque(x,y))return;
   const gx=clamp(x,8,WW-8),gy=clamp(y,TOP+6,WH-5);
   if(ferramenta==='bola'){atirar(gx,gy);return;}
   let alvo=null;animais.forEach(a=>{const s=SP[a.t];if(bate(a,s.w+6,s.h+3,x,y)&&(!alvo||a.y>alvo.y))alvo=a;});
@@ -428,7 +431,7 @@ function dormir(){dormindo=true;dormNoite=noite;bola=null;sel=null;animais.forEa
   $('sonoTxt').innerHTML=dormNoite?'Boa noite! A família toda está dormindo.<br>Ao acordar é manhã e todos têm a energia cheia.':'A fazenda está em pausa.<br>Nada cresce, murcha ou passa fome até acordar.';
   $('sono').hidden=false;gravar();osc(500,.5,{f2:250,v:.35});}
 function despertar(){dormindo=false;animais.forEach(a=>{a.st='idle';a.wait=1;a.acordado=8;});$('sono').hidden=true;
-  if(dormNoite){relogio=(Math.floor(relogio/DIA)+1)*DIA+DIA*.02;GENTE.forEach(p=>{p.energia=100;p.dentro=false;});dormNoite=false;}
+  if(dormNoite){relogio=(Math.floor(relogio/DIA)+1)*DIA+DIA*.02;GENTE.forEach(p=>{p.energia=EMAX;p.dentro=false;});dormNoite=false;}
   gravar();osc(400,.4,{f2:800,v:.35});aviso('Bom dia, '+jogadora+'!');}
 function controlar(i){
   const n=GENTE[i];if(n===P)return;const era=P,antes=cena;
@@ -530,11 +533,11 @@ function desenhar(){
   hud();
 }
 function hud(){
-  if(sel){$('fNome').textContent=sel.n;$('fTipo').textContent=SP[sel.t].nome;$('bChamar').textContent='Chamar '+sel.n;
+  if(sel){$('fNome').textContent=sel.n;fichaCria(sel);$('bChamar').textContent='Chamar '+sel.n;
     [['bComida','comida'],['bAgua','agua'],['bAmor','amor']].forEach(([id,k])=>{const e=$(id);e.style.width=sel[k]+'%';e.className=sel[k]<30?'baixo':'';});}
   $('ficha').hidden=!sel||cena!=='fazenda';
   const h=rotuloClima()+' · '+(noite?'Noite':refeicao?(refeicao.tipo==='almoço'?'Almoço':'Janta'):'Dia')+(fogo>0&&cena==='casa'?' · fogo '+tempo(fogo):'');if($('hora').textContent!==h)$('hora').textContent=h;
-  const q=nomeDe(P)+' · '+Math.round(P.energia)+'%';if($('quem').textContent!==q){$('quem').textContent=q;$('quem').className=P.energia<15?'baixo':'';}
+  const q=nomeDe(P)+' · '+Math.round(P.energia)+(P.tonto>0?' · tonto':'');if($('quem').textContent!==q){$('quem').textContent=q;$('quem').className=P.energia<EMAX*.15?'baixo':'';}
 }
 
 /* ---------- interface ---------- */
@@ -582,7 +585,7 @@ function sementes(){
 function loja(aba){
   abaLoja=aba||abaLoja;let h='<h2>Loja</h2><p>Moedas: <b>'+moedas+'</b> · Madeira: <b>'+tem('madeira')+'</b></p>'+abas([['bichos','Bichos'],['horta','Horta'],['casa','Casa'],['melhorias','Melhorias'],['vender','Vender']],abaLoja);
   if(abaLoja==='bichos'){h+='<label for="nomeBicho">Nome do novo bicho</label><input id="nomeBicho" maxlength="12" autocomplete="off"><ul>';
-    for(const t in SP){const s=SP[t];h+=linha(t,s.nome,'Dá '+NOME[s.prod].toLowerCase(),(nivel()<NV_BICHO[t]?'<button type="button" disabled>Nível '+NV_BICHO[t]+'</button>':'<button type="button" data-bicho="'+t+'"'+(moedas<s.preco||animais.length>=16?' disabled':'')+'>'+s.preco+' moedas</button>'));}}
+    for(const t in SP){const s=SP[t];const d=moedas<s.preco||animais.length>=MAXB?' disabled':'';h+=linha(t,s.nome+' · '+s.preco+' moedas','Dá '+NOME[s.prod].toLowerCase()+'. Macho e fêmea juntos dão filhotes.',(nivel()<NV_BICHO[t]?'<button type="button" disabled>Nível '+NV_BICHO[t]+'</button>':'<button type="button" data-bicho="'+t+'" data-sx="f"'+d+'>Fêmea</button><button type="button" data-bicho="'+t+'" data-sx="m"'+d+'>Macho</button>'));}}
   else if(abaLoja==='horta'){h+='<ul>'+linha('racao','Ração','Uma por bicho por dia. Tem: '+tem('racao'),'<button type="button" data-item="racao" data-p="4"'+(moedas<4?' disabled':'')+'>4 moedas</button>');
     if(canteiros.length<MAXC)h+=linha('enxada','Novo canteiro','Mais terra para plantar. Tem '+canteiros.length+' de '+MAXC+'.',nivel()<2?'<button type="button" disabled>Nível 2</button>':'<button type="button" id="maisCant"'+(moedas<precoCant()?' disabled':'')+'>'+precoCant()+' moedas</button>');
     for(const k in PLANTAS){const p=PLANTAS[k];h+=linha('s_'+k,'Semente de '+p.nome.toLowerCase(),'Cresce em '+tempo(p.t)+'. '+rende(p)+' Tem: '+tem('s_'+k),
@@ -598,7 +601,7 @@ function loja(aba){
   abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(loja);
   if($('nomeBicho'))$('nomeBicho').value=nomeLivre();
   if($('maisCant'))$('maisCant').onclick=()=>{moedas-=precoCant();canteiros.push(novoCant(canteiros.length));tocar('moeda');mudou();loja();};
-  em('[data-bicho]',d=>{const t=d.bicho,n=$('nomeBicho').value.trim()||nomeLivre();moedas-=SP[t].preco;const a=novo(t,n,R()*9|0,40,TOP+14);animais.push(a);tocar('moeda');voz(a);mudou();fechar();aviso(n+' chegou à fazenda!');});
+  em('[data-bicho]',d=>{const t=d.bicho,n=$('nomeBicho').value.trim()||nomeLivre();moedas-=SP[t].preco;const a=novo(t,n,R()*9|0,40,TOP+14);criaInicio(a);a.sx=d.sx==='m'?'m':'f';animais.push(a);tocar('moeda');voz(a);mudou();fechar();aviso(n+' chegou à fazenda!');});
   em('[data-item]',d=>{moedas-=+d.p;soma(d.item,1);tocar('moeda');loja();});
   em('[data-fazer]',d=>{soma('madeira',-MOVEIS[d.fazer].mad);soma('m_'+d.fazer,1);tocar('machado');loja();});
   em('[data-melh]',d=>{moedas-=precoMelh(melh[d.melh]);melh[d.melh]++;tocar('sino');mudou();loja();});
@@ -609,7 +612,7 @@ function mochila(aba,premio){
   abaMochila=aba||abaMochila;let h='<h2>Mochila</h2>'+(premio?'<p class="premio">Dentro do presente havia: <b>'+premio+'</b>!</p>':'')+abas([['coisas','Coisas'],['bichos','Bichos'],['ajuda','Como jogar']],abaMochila);
   if(abaMochila==='coisas'){const ks=Object.keys(inv);h+='<p>Moedas: <b>'+moedas+'</b>. Para vender, abra a Loja, aba Vender.</p><ul>';
     if(!ks.length)h+='<li class="vazio">A mochila está vazia.</li>';
-    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':RECEITAS[k]?'Comer dá 50% de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
+    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
     h+='</ul>';}
   else if(abaMochila==='bichos'){h+='<button type="button" id="todos">Chamar todos</button><button type="button" id="todosRio">Mandar todos beber água no rio</button><ul>';
     animais.forEach((a,i)=>{h+='<li><img alt="" src="'+img(a.t)+'"><span><b>'+esc(a.n)+'</b><small>'+STATS.map(k=>'<i class="mini'+(a[k]<30?' baixo':'')+'" title="'+k+'"><i style="width:'+a[k]+'%"></i></i>').join('')+'</small></span><span class="bots"><button type="button" data-chamar="'+i+'">Chamar</button></span></li>';});
@@ -624,13 +627,13 @@ function mochila(aba,premio){
   if($('todosRio'))$('todosRio').onclick=()=>{fechar();animais.forEach(beberRio);tocar('clique');aviso('Os bichos vão ao rio e ao lago beber água e depois voltam.');};
   if($('todos'))$('todos').onclick=()=>{fechar();if(cena!=='fazenda')return aviso('Saia de casa para chamar os bichos.');chamar=5;animais.forEach(a=>{acordar(a);a.th=0;});osc(900,.3,{f2:1500,v:.4});};
   if($('abreP'))$('abreP').onclick=()=>{const t=abrePresente();mochila('coisas',t);};
-  em('[data-comer]',d=>{soma(d.comer,-1);P.energia=Math.min(100,P.energia+50);tocar('comer');mochila();});em('[data-chamar]',d=>{fechar();chamarBicho(animais[+d.chamar]);});
+  em('[data-comer]',d=>{soma(d.comer,-1);P.energia=Math.min(EMAX,P.energia+250);tocar('comer');mochila();});em('[data-beber]',d=>{beber(d.beber);mochila();});em('[data-chamar]',d=>{fechar();chamarBicho(animais[+d.chamar]);});
 }
 function familiaM(){
   let h='<h2>Família</h2><p>Toque numa ordem por baixo do nome de cada um. Cada pessoa faz só a sua ordem, enquanto tiver energia.</p><ul>';
   const papel={mae:'mãe',ele:'pai',filha:'filha'};
   GENTE.forEach((p,i)=>{const at=p===P,onde=at?'Nas suas mãos: faz o que você tocar':p.dentro?(refeicao?'À mesa':'Na cama'):p.energia<=0&&p.tarefa?'Sem energia':p.tarefa?'Agora: '+TAREFAS[p.tarefa].toLowerCase():'Descansando';
-    h+='<li class="pessoa"><span><b>'+esc(nomeDe(p))+' · '+papel[p.id]+'</b><small>Energia '+Math.round(p.energia)+'% <i class="mini'+(p.energia<15?' baixo':'')+'"><i style="width:'+p.energia+'%"></i></i></small><small>'+onde+'</small></span><span class="bots">'+(at?'':'<button type="button" data-ctl="'+i+'">Controlar</button>')+'</span></li>'+
+    h+='<li class="pessoa"><span><b>'+esc(nomeDe(p))+' · '+papel[p.id]+'</b><small>Energia '+Math.round(p.energia)+' de '+EMAX+' <i class="mini'+(p.energia<EMAX*.15?' baixo':'')+'"><i style="width:'+p.energia/EMAX*100+'%"></i></i></small><small>'+onde+'</small></span><span class="bots">'+(at?'':'<button type="button" data-ctl="'+i+'">Controlar</button>')+'</span></li>'+
       (at?'':'<li class="ordens">'+Object.keys(TAREFAS).filter(k=>!(p.id==='filha'&&k==='lenha')).map(k=>'<button type="button" data-t="'+i+'" data-k="'+k+'" aria-pressed="'+(p.tarefa===k)+'">'+({'':'Descansar',regar:'Regar',lavrar:'Enxada',colher:'Colher',lenha:'Lenha',recolher:'Recolher',carinho:'Carinho',alimentar:'Alimentar',pescar:'Pescar'})[k]+'</button>').join('')+'</li>');});
   abrir(h+'</ul><label for="nEle">Nome do pai</label><input id="nEle" maxlength="12" autocomplete="off"><label for="nFilha">Nome da filha</label><input id="nFilha" maxlength="12" autocomplete="off"><button type="button" id="sairM">Fechar</button>');ligar(familiaM);
   em('[data-k]',d=>{const p=GENTE[+d.t];p.tarefa=d.k;p.pausa=0;p.wait=0;p.dito=2;p.usa=0;tocar('clique');gravar();familiaM();aviso(nomeDe(p)+': '+ORDEM[d.k]);if(!p.dentro)dizer(p.x,p.y-36*p.e,ORDEM[d.k]);});
@@ -665,6 +668,7 @@ $('som').onclick=()=>{som=!som;$('som').textContent=som?'Som':'Mudo';gravar();};
 $('acordar').onclick=despertar;
 $('bChamar').onclick=()=>{if(sel)chamarBicho(sel);};
 $('bFalar').onclick=()=>{if(sel)conversar(sel);};
+$('bFrig').onclick=()=>{if(sel)frigM(sel);};
 $('bRio').onclick=()=>{if(sel){beberRio(sel);tocar('clique');aviso(sel.n+' vai beber água e depois volta.');}};
 addEventListener('resize',ajustar);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)gravar();});
@@ -683,7 +687,7 @@ function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt)
     xp=s.xp===undefined?120:+s.xp||0;diaPed=s.diaPed===undefined?-1:s.diaPed|0;
     pedidos=Array.isArray(s.pedidos)?s.pedidos.filter(p=>p&&p.q&&Object.keys(p.q).every(k=>NOME[k])):[];if(s.xp===undefined)novidades=true;
     som=s.som!==false;$('som').textContent=som?'Som':'Mudo';
-    s.a.forEach(o=>{if(!SP[o.t])return;const a=novo(o.t,String(o.n).slice(0,14),o.c|0,o.x>0?o.x:undefined,o.y>0?o.y:undefined);STATS.forEach(k=>a[k]=clamp(+o[k]||50,s.v?0:60,100));animais.push(a);});
+    s.a.forEach(o=>{if(!SP[o.t])return;const a=novo(o.t,String(o.n).slice(0,14),o.c|0,o.x>0?o.x:undefined,o.y>0?o.y:undefined);STATS.forEach(k=>a[k]=clamp(+o[k]||50,s.v?0:60,100));if(o.sx){a.sx=o.sx==='m'?'m':'f';a.peso=clamp(+o.peso||45,5,100);a.cria=+o.cria||0;a.prenha=+o.prenha||0;a.cio=120+R()*200;}animais.push(a);});
     if(s.v>=2){
       relogio=+s.relogio||0;dormindo=!!s.dormindo;dormNoite=!!s.dormNoite;fogo=+s.fogo||0;tvOn=!!s.tvOn;
       const bruto=s.inv||{};
@@ -694,8 +698,8 @@ function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt)
       while(canteiros.length<Math.min(MAXC,(s.h||[]).length))canteiros.push(novoCant(canteiros.length));
       (s.h||[]).forEach((o,i)=>{if(canteiros[i]&&(!o.k||PLANTAS[o.k]))Object.assign(canteiros[i],o);});
       (s.arv||[]).forEach((o,i)=>{if(arvores[i]){arvores[i].hp=o[0];arvores[i].t=o[1];}});
-      (s.gente||[]).forEach((o,i)=>{if(GENTE[i]){GENTE[i].energia=clamp(+o[0]||0,0,100);GENTE[i].tarefa=TAREFAS[o[1]]?o[1]:'';}});
-      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);
+      (s.gente||[]).forEach((o,i)=>{if(GENTE[i]){GENTE[i].energia=clamp((+o[0]||0)*(s.em?1:5),0,EMAX);GENTE[i].tarefa=TAREFAS[o[1]]?o[1]:'';}});
+      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);celLe(s.ce);fabLe(s.tq);
       itens=(s.it||[]).filter(i=>NOME[i[0]]).map(i=>({k:i[0],x:i[1],y:i[2],t:0}));
       if(dormindo){animais.forEach(a=>a.st='sleep');$('sono').hidden=false;$('sonoTxt').textContent='A fazenda está dormindo.';}
       else aviso('Jogo carregado, '+jogadora+': nível '+nivel()+', dia '+(Math.floor(relogio/DIA)+1)+', '+moedas+' moedas. Continua de onde parou.'+(viuCidade?'':' Novidade: a placa "Cidade", do lado direito da fazenda, leva à cidade das fazendas.'));

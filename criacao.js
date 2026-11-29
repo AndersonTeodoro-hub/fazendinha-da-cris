@@ -1,0 +1,94 @@
+/* ---------- criação: machos e fêmeas, filhotes, engorda e frigorífico; e o celeiro como armazém ---------- */
+const MAXB=40,FRIG={vaca:260,porco:170,ovelha:120,galinha:40},GEST=260,CRESCE=420;
+const FILHOTE={vaca:'bezerro',porco:'leitão',ovelha:'cordeiro',galinha:'pintinho',cao:'cachorrinho',gato:'gatinho'},MACHO={vaca:'Boi',galinha:'Galo',ovelha:'Carneiro',porco:'Porco',cao:'Cachorro',gato:'Gato'};
+function criaInicio(a){if(a.sx===undefined){a.sx='f';a.peso=45;a.cria=0;a.prenha=0;a.cio=90+R()*240;}}
+const tamB=a=>(a.cria>0?.55+.45*(1-a.cria/CRESCE):1)*(1+((a.peso||50)-50)*.0016);
+const produz=a=>!a.cria&&!(a.sx==='m'&&(a.t==='galinha'||a.t==='vaca'));
+const valorFrig=a=>Math.round(FRIG[a.t]*(.4+.9*a.peso/100));
+const nomeB=a=>{const f=FILHOTE[a.t];return(a.cria>0?f[0].toUpperCase()+f.slice(1):a.sx==='m'?MACHO[a.t]:SP[a.t].nome)+(a.sx==='m'?' ♂':' ♀');};
+function criaPasso(a,dt){
+  criaInicio(a);
+  if(a.cria>0){a.cria=Math.max(0,a.cria-dt);if(!a.cria){dizer(a.x,a.y-SP[a.t].h-6,'Cresci!');a.hop=.3;}}
+  a.peso=clamp(a.peso+dt*(a.comida>50?(a.sx==='m'?.11:.07):-.05),5,100);
+  if(a.sx!=='f'||a.cria>0)return;
+  if(a.prenha>0){if((a.prenha-=dt)<=0){a.prenha=0;a.cio=500+R()*300;if(animais.length<MAXB){const b=novo(a.t,nomeLivre(),R()*9|0,a.x+8,a.y+4);b.sx=R()<.5?'m':'f';b.peso=12;b.cria=CRESCE;b.prenha=0;b.cio=300+R()*200;animais.push(b);
+      mimoA(a);voz(a);tocar('sino');ganha(8);aviso('Nasceu um '+FILHOTE[a.t]+' na fazenda! '+a.n+' é a mãe de '+b.n+'.');mudou();}}return;}
+  if((a.cio-=dt)>0)return;a.cio=40;
+  if(feliz(a)<60||animais.length>=MAXB)return;
+  const m=animais.find(b=>b.t===a.t&&b.sx==='m'&&!b.cria&&feliz(b)>=50);if(!m)return;
+  a.prenha=GEST;mimoA(a);mimoA(m);dizer(a.x,a.y-SP[a.t].h-8,'Vem filhote aí!');
+}
+function fichaCria(a){
+  criaInicio(a);$('fTipo').textContent=nomeB(a);$('fInfo').textContent='Peso '+Math.round(a.peso)+'%'+(a.prenha>0?' · esperando filhote':a.cria>0?' · ainda é filhote':'');
+  const b=$('bFrig'),ok=FRIG[a.t]&&!a.cria;b.parentNode.hidden=!ok;if(ok){const t='Frigorífico: +'+valorFrig(a);if(b.textContent!==t)b.textContent=t;}
+}
+function frigM(a){
+  if(!FRIG[a.t]||a.cria>0)return;if(a.prenha>0)return aviso(a.n+' está esperando filhote e não pode ser vendida agora.');const v=valorFrig(a);
+  abrir('<h2>Vender ao frigorífico</h2><p>O caminhão do frigorífico leva <b>'+esc(a.n)+'</b> ('+nomeB(a)+', peso '+Math.round(a.peso)+'%) e paga <b>'+v+' moedas</b>.</p><p>'+esc(a.n)+' vai embora de vez. Bicho mais gordo vale mais: com a ração em dia o peso sobe, e os machos engordam mais depressa.</p><button type="button" id="simF">Vender por '+v+' moedas</button><button type="button" id="sairM">Ficar com '+esc(a.n)+'</button>');ligar(()=>frigM(a));
+  $('simF').onclick=()=>{const i=animais.indexOf(a);if(i<0)return fechar();moedas+=v;animais.splice(i,1);if(sel===a)sel=null;tocar('moeda');ganha(6);conta('criacao',1);mudou();fechar();aviso('O caminhão do frigorífico levou '+a.n+': +'+v+' moedas.');};
+}
+
+/* ---------- celeiro ---------- */
+let cel={};
+const SECOES=[['Câmara fria','m_geladeira',k=>k==='ovo'||k==='leite'||k==='peixe'||!!RECEITAS[k]],['Caixas da colheita','abobora',k=>!!PLANTAS[k]],['Ração e sementes','racao',k=>k==='racao'||k.startsWith('s_')],['Madeira, lã e outros','madeira',()=>true]];
+const noCel=k=>!k.startsWith('m_'),producao=k=>noCel(k)&&k!=='racao'&&!k.startsWith('s_');
+function celLe(o){cel={};for(const k in o||{}){try{if(o[k]>0&&noCel(k)&&nomeItem(k))cel[k]=o[k]|0;}catch(e){}}}
+function guarda(k,n){n=Math.min(n,tem(k));if(n>0){soma(k,-n);cel[k]=(cel[k]|0)+n;}}
+function pega(k,n){n=Math.min(n,cel[k]|0);if(n>0){cel[k]-=n;if(!cel[k])delete cel[k];soma(k,n);}}
+let celFig=null;
+function celImg(){return celFig||(celFig=retrato(640,236,2,0,0,g=>{
+  g.fillStyle='#b98a5a';g.fillRect(0,0,320,118);g.strokeStyle='rgba(90,58,34,.35)';g.lineWidth=.6;for(let x=0;x<320;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,92);g.stroke();}
+  g.fillStyle='#8a6a45';g.fillRect(0,92,320,26);g.fillStyle='rgba(255,235,190,.25)';for(let i=0;i<40;i++)g.fillRect((i*53)%320,94+(i*7)%22,6,.8);pronto(g);
+  g.beginPath();g.roundRect(14,22,44,74,5);g.fillStyle='#f4f7fa';g.fill();g.stroke();g.beginPath();g.moveTo(14,48);g.lineTo(58,48);g.stroke();for(const y of[34,66]){g.beginPath();g.roundRect(50,y,3,10,1.5);g.fillStyle='#8fa0b0';g.fill();g.stroke();}
+  for(const y of[34,64]){g.beginPath();g.rect(72,y,150,4);g.fillStyle='#6b4a2a';g.fill();g.stroke();}
+  const cores=['#e0475a','#f6a23a','#58b368','#f6c945','#8e6bbf','#f08ca0'];
+  for(let r=0;r<3;r++)for(let i=0;i<5;i++){const x=76+i*29,y=[12,42,74][r];g.beginPath();g.rect(x,y+8,24,r<2?14:18);g.fillStyle='#d9ab7e';g.fill();g.stroke();for(let j=0;j<4;j++)el(g,x+4+j*5.4,y+7,3,2.8,cores[(i+r*2+j)%6]);}
+  for(let i=0;i<3;i++){const x=236+i*26;forma(g,'#e8dcc0',g=>{g.moveTo(x,96);g.quadraticCurveTo(x-3,70,x+3,62);g.lineTo(x+19,62);g.quadraticCurveTo(x+25,70,x+22,96);});el(g,x+11,80,5,5,'#c4453a');}
+  g.fillStyle='#e9c46a';for(let i=0;i<60;i++)g.fillRect(232+(i*37)%84,100+(i*5)%14,5,.9);
+}));}
+function celeiroM(){
+  const ks=[...new Set(Object.keys(cel).concat(Object.keys(inv)))].filter(noCel),tot=Object.values(cel).reduce((s,v)=>s+v,0),prod=Object.keys(inv).filter(producao);
+  let h='<h2>Celeiro</h2><img alt="" class="cena" src="'+celImg()+'"><p>Guardadas no celeiro: <b>'+tot+'</b>. O que fica aqui não entra no "vender tudo" da loja nem nas refeições da vovó. Para vender, entregar pedidos ou cozinhar, pegue de volta para a mochila.</p>'+
+    '<button type="button" id="gTudo"'+(prod.length?'':' disabled')+'>Guardar toda a produção da mochila</button>';
+  let resto=ks;
+  SECOES.forEach(([nome,ico,f])=>{const l=resto.filter(f);resto=resto.filter(k=>!l.includes(k));if(!l.length)return;h+='<h3><img alt="" src="'+img(ico)+'">'+nome+'</h3><ul>';
+    l.forEach(k=>{h+=linha(k,nomeItem(k),'No celeiro: '+(cel[k]|0)+' · Na mochila: '+tem(k),'<button type="button" data-g="'+k+'"'+(tem(k)?'':' disabled')+'>Guardar</button><button type="button" data-p="'+k+'"'+(cel[k]?'':' disabled')+'>Pegar</button>');});h+='</ul>';});
+  if(!ks.length)h+='<p>O celeiro e a mochila estão vazios.</p>';
+  abrir(h+'<button type="button" id="sairM">Sair do celeiro</button>');ligar(celeiroM);
+  $('gTudo').onclick=()=>{prod.forEach(k=>guarda(k,tem(k)));tocar('colher');mudou();celeiroM();};
+  em('[data-g]',d=>{guarda(d.g,tem(d.g));tocar('pop');mudou();celeiroM();});em('[data-p]',d=>{pega(d.p,cel[d.p]|0);tocar('pop');mudou();celeiroM();});
+}
+
+/* ---------- vinícola, cervejaria e alambique; bebidas dão energia e deixam os adultos tontos ---------- */
+const FAB={vinho:{nome:'Vinícola',x:290,y:534,ing:['uva',3],t:150,teto:'#7a3a5a',faz:'vinho',verbo:'Engarrafar'},cerveja:{nome:'Cervejaria',x:350,y:534,ing:['racao',4],t:110,teto:'#c98a2a',faz:'cerveja',verbo:'Encher a caneca'},cachaca:{nome:'Alambique',x:410,y:534,ing:['cana',3],t:130,teto:'#3f7a4a',faz:'cachaça',verbo:'Engarrafar'}};
+const BEB={vinho:300,cerveja:150,cachaca:220};let tanques={vinho:[0,0,0],cerveja:[0,0,0],cachaca:[0,0,0]};
+DES.uva=(g,f)=>{tubo(g,'#8a5a34',.8,g=>{g.moveTo(0,0);g.lineTo(0,-9);});el(g,-2.6,-7,2.8,2,'#4c9a4a',-.4);el(g,2.6,-6,2.8,2,'#58b368',.4);el(g,0,-9.4,2.6,1.9,'#4c9a4a');if(f>=.7)for(const[x,y]of[[-1.2,-5],[1.2,-5],[0,-3.4],[-.9,-3.6],[.9,-3.6],[0,-2]])el(g,x,y,1.15,1.15,'#7a3fa0');};
+DES.cana=(g,f)=>{for(const x of[-2.4,0,2.4]){tubo(g,'#9bc24a',.9,g=>{g.moveTo(x,0);g.lineTo(x+x*.12,-11);});for(const y of[-3.5,-7])el(g,x+x*.06,y,.75,.22,'#6f9a2f',0,0);el(g,x-1.6+x*.12,-11.6,2.4,.7,'#58b368',-.7);el(g,x+1.6+x*.12,-11.6,2.4,.7,'#4c9a4a',.7);}};
+ICO.uva=g=>{tubo(g,'#8a5a34',.6,g=>{g.moveTo(0,-4.6);g.lineTo(.6,-3);});el(g,2,-3.8,2,1.2,'#58b368',.4);for(const[x,y]of[[-1.6,-1.6],[0,-2],[1.6,-1.6],[-.8,0],[.8,0],[0,1.6],[0,3]])el(g,x,y,1.25,1.25,'#7a3fa0');el(g,-1.9,-2,.35,.35,'#fff',0,0);};
+ICO.cana=g=>{g.save();g.rotate(.25);for(const x of[-1.6,0,1.6]){g.beginPath();g.roundRect(x-.6,-4.6,1.2,9,.5);g.fillStyle='#9bc24a';g.fill();g.stroke();for(const y of[-2,1])el(g,x,y,.6,.2,'#6f9a2f',0,0);}g.restore();};
+const garrafa=(g,c,r)=>{g.beginPath();g.roundRect(-1.8,-2.2,3.6,7,.9);g.fillStyle=c;g.fill();g.stroke();g.beginPath();g.roundRect(-.7,-5.2,1.4,3.2,.4);g.fill();g.stroke();g.beginPath();g.rect(-1.8,.2,3.6,2.4);g.fillStyle=r;g.fill();g.stroke();};
+ICO.vinho=g=>garrafa(g,'#5a1f3a','#f3ead8');ICO.cachaca=g=>garrafa(g,'#dff0e8','#3f7a4a');
+ICO.cerveja=g=>{g.beginPath();g.roundRect(-2.6,-2.6,4.6,7,.8);g.fillStyle='#f6b83a';g.fill();g.stroke();g.beginPath();g.roundRect(2,-1.4,2.2,3.6,1);g.fillStyle='rgba(0,0,0,0)';g.stroke();for(const x of[-2,-.3,1.4])el(g,x,-3,1.3,1.2,'#fff');};
+function fabricas3D(S,k){const{malha,lam}=k;for(const id in FAB){const f=FAB[id];malha(new THREE.BoxGeometry(44,24,26),lam('#efe2c6'),f.x,12,f.y-16);
+  const tri=new THREE.Shape();tri.moveTo(-17,0);tri.lineTo(0,13);tri.lineTo(17,0);tri.lineTo(-17,0);const t=malha(new THREE.ExtrudeGeometry(tri,{depth:50,bevelEnabled:false}),lam(f.teto),f.x-25,23,f.y-16);t.rotation.y=Math.PI/2;}}
+function fabricasPasso(dt){for(const id in tanques)tanques[id]=tanques[id].map(t=>t>0?(t-dt<=0?-1:t-dt):t);GENTE.forEach(g=>{g.tonto=Math.max(0,(g.tonto||0)-dt);});
+  if(P.tonto>0&&R()<dt*.25)dizer(P.x,P.y-40*P.e,['Hic!','Ui, o chão mexe...','Hic! Saúde!'][R()*3|0]);}
+function fabricasDesenho(L,H){const{up,somb}=H;for(const id in FAB){const f=FAB[id],pronto1=tanques[id].some(t=>t<0),a=tanques[id].some(t=>t>0);
+  L.push([f.y-2.5,()=>up(f.x,f.y-3,()=>{cx.beginPath();cx.roundRect(-5,-15,10,15,[5,5,0,0]);cx.fillStyle='#6b4a2a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-19,-25,38,7,2);cx.fillStyle=f.teto;cx.fill();cx.stroke();placa(f.nome,-19.8,4.6,36);cx.fillStyle='#fff';cx.fillText(f.nome,0,-19.8,36);
+    for(const x of[-15,14]){el(cx,x,-5,4.6,5,'#a8744a');for(const y of[-7.5,-2.5]){cx.beginPath();cx.moveTo(x-4.2,y);cx.lineTo(x+4.2,y);cx.stroke();}}
+    if(id==='cachaca'){el(cx,14,-13,3.4,3.4,'#c98a2a');if(a)for(let i=0;i<3;i++){const q=(T*.5+i/3)%1;el(cx,14+Math.sin(T*2+i)*2*q,-17-q*14,1.5+q*3,1.5+q*2.4,'rgba(240,240,240,'+(.5-q*.5)+')',0,0);}}})]);
+  if(pronto1)L.push([f.y,()=>up(f.x,f.y,()=>{cx.translate(0,-46-Math.abs(Math.sin(T*3))*2);cx.beginPath();cx.roundRect(-6,-6.5,12,12,4);cx.fillStyle='#fff';cx.fill();cx.stroke();ICO[id](cx);})]);}}
+function fabricaToque(x,y){for(const id in FAB){const f=FAB[id];if(bate({x:f.x,y:f.y},48,44,x,y)){P.rota=[];P.tx=f.x;P.ty=Math.min(WH-6,f.y+8);P.meta='fab:'+id;return true;}}return false;}
+function fabricaM(id){
+  const f=FAB[id],[k,q]=f.ing,nm=nomeItem(id);
+  let h='<h2>'+f.nome+'</h2><p>Cada barril leva '+qtd(q,k)+' e fica pronto em '+tempo(f.t)+'. Na mochila: <b>'+tem(k)+'</b> de '+nomeItem(k).toLowerCase()+' · <b>'+tem(id)+'</b> de '+nm.toLowerCase()+'.</p><p><small>'+nm+' dá '+BEB[id]+' de energia a quem bebe e deixa tonto por um tempo. Só os adultos bebem.</small></p><ul>';
+  tanques[id].forEach((t,i)=>{h+=linha(id,'Barril '+(i+1),t<0?'Pronto!':t>0?'Falta '+tempo(t):'Vazio',t<0?'<button type="button" data-tira="'+i+'">'+f.verbo+'</button>':t>0?'':'<button type="button" data-enche="'+i+'"'+(tem(k)>=q?'':' disabled')+'>Encher: '+qtd(q,k)+'</button>');});
+  abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(()=>fabricaM(id));
+  em('[data-enche]',d=>{if(tem(k)<q)return;soma(k,-q);tanques[id][+d.enche]=f.t;tocar('agua');mudou();fabricaM(id);});
+  em('[data-tira]',d=>{if(tanques[id][+d.tira]>=0)return;tanques[id][+d.tira]=0;soma(id,1);tocar('colher');ganha(8);conta('bebida',1);mudou();fabricaM(id);});
+}
+function beber(k){
+  if(P.id==='filha')return aviso(nomeDe(P)+' é criança: bebida é só para os adultos.');if(!tem(k))return;
+  soma(k,-1);P.energia=Math.min(EMAX,P.energia+BEB[k]);P.tonto=Math.min(90,(P.tonto||0)+30);tocar('beber');if(cena!=='casa')dizer(P.x,P.y-40*P.e,'Hic!');return true;
+}
+function fabLe(o){for(const id in tanques)if(o&&Array.isArray(o[id]))tanques[id]=[0,1,2].map(i=>+o[id][i]||0);}
