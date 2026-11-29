@@ -136,7 +136,7 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
     for(let x=112;x<212;x+=11)L.push([TOP-8,()=>up(x,TOP-8,()=>girassol(cx,0,0,15+(x*7%5)))]);
     for(let x=72;x<WW+4;x+=16){if(x>350&&x<448)continue;L.push([TOP-1,()=>up(x,TOP-1,()=>{for(const y of[-12.5,-7]){cx.beginPath();cx.roundRect(-8.3,y,16.6,2.2,1);cx.fillStyle='#e8cfa2';cx.fill();cx.stroke();}
       cx.beginPath();cx.roundRect(-1.5,-16,3,16,[1.4,1.4,.3,.3]);cx.fillStyle=luz(cx,'#f0d9ae',-16,0,.16);cx.fill();cx.stroke();})]);}
-    canteiros.forEach(c=>{if(c.k)L.push([c.y+7,()=>{const pl=PLANTAS[c.k],f=c.g/pl.t,n=pl.n===1?[[0,1.6]]:pl.n===2?[[-6,1.25],[6,1.25]]:[[-8,1.15],[0,1.15],[8,1.15]];
+    canteiros.forEach(c=>{if(c.k)L.push([c.y+7,()=>{const pl=PLANTAS[c.k],f=c.g/pl.t,n=pl.n===1?[[0,1.5]]:pl.n===2?[[-4.6,1.15],[4.6,1.15]]:[[-6,1.05],[0,1.05],[6,1.05]];
       n.forEach(([dx,e],i)=>up(c.x+dx,c.y+4+(i%2)*2,()=>planta(cx,c.k,f,c.morta,T+i+c.x),e));}]);});
     L.push([262,()=>up(204,262,()=>poco(cx,0,0))]);
     arvores.forEach(a=>L.push([a.y,()=>up(a.x,a.y,()=>arvoreCorte(cx,Object.assign({},a,{x:0,y:0}),T))]));

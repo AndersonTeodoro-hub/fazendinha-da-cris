@@ -77,12 +77,13 @@ function fabricasDesenho(L,H){const{up,somb}=H;for(const id in FAB){const f=FAB[
   L.push([f.y-2.5,()=>up(f.x,f.y-3,()=>{cx.beginPath();cx.roundRect(-5,-15,10,15,[5,5,0,0]);cx.fillStyle='#6b4a2a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-19,-25,38,7,2);cx.fillStyle=f.teto;cx.fill();cx.stroke();placa(f.nome,-19.8,4.6,36);cx.fillStyle='#fff';cx.fillText(f.nome,0,-19.8,36);
     for(const x of[-15,14]){el(cx,x,-5,4.6,5,'#a8744a');for(const y of[-7.5,-2.5]){cx.beginPath();cx.moveTo(x-4.2,y);cx.lineTo(x+4.2,y);cx.stroke();}}
     if(id==='cachaca'){el(cx,14,-13,3.4,3.4,'#c98a2a');if(a)for(let i=0;i<3;i++){const q=(T*.5+i/3)%1;el(cx,14+Math.sin(T*2+i)*2*q,-17-q*14,1.5+q*3,1.5+q*2.4,'rgba(240,240,240,'+(.5-q*.5)+')',0,0);}}})]);
+  if(id==='vinho')animais.forEach(a=>{if(a.leite>0)L.push([a.y+.2,()=>up(a.x,a.y,()=>{cx.translate(0,-SP[a.t].h-9-Math.abs(Math.sin(T*3+a.seed))*1.5);cx.beginPath();cx.roundRect(-6,-6.5,12,12,4);cx.fillStyle='#fff';cx.fill();cx.stroke();cx.scale(.8,.8);ICO.leite(cx);})]);});
   if(pronto1)L.push([f.y,()=>up(f.x,f.y,()=>{cx.translate(0,-46-Math.abs(Math.sin(T*3))*2);cx.beginPath();cx.roundRect(-6,-6.5,12,12,4);cx.fillStyle='#fff';cx.fill();cx.stroke();ICO[id](cx);})]);}}
 function fabricaToque(x,y){for(const id in FAB){const f=FAB[id];if(bate({x:f.x,y:f.y},48,44,x,y)){P.rota=[];P.tx=f.x;P.ty=Math.min(WH-6,f.y+8);P.meta='fab:'+id;return true;}}return false;}
 function fabricaM(id){
   const f=FAB[id],[k,q]=f.ing,nm=nomeItem(id);
-  let h='<h2>'+f.nome+'</h2><p>Cada barril leva '+qtd(q,k)+' e fica pronto em '+tempo(f.t)+'. Na mochila: <b>'+tem(k)+'</b> de '+nomeItem(k).toLowerCase()+' · <b>'+tem(id)+'</b> de '+nm.toLowerCase()+'.</p><p><small>'+nm+' dá '+BEB[id]+' de energia a quem bebe e deixa tonto por um tempo. Só os adultos bebem.</small></p><ul>';
-  tanques[id].forEach((t,i)=>{h+=linha(id,'Barril '+(i+1),t<0?'Pronto!':t>0?'Falta '+tempo(t):'Vazio',t<0?'<button type="button" data-tira="'+i+'">'+f.verbo+'</button>':t>0?'':'<button type="button" data-enche="'+i+'"'+(tem(k)>=q?'':' disabled')+'>Encher: '+qtd(q,k)+'</button>');});
+  let h='<h2>'+f.nome+'</h2><img alt="" class="cena" src="'+fabImg(id)+'"><p>Cada '+(id==='queijo'?'forma':'barril')+' leva '+qtd(q,k)+' e fica pronto em '+tempo(f.t)+'. Na mochila: <b>'+tem(k)+'</b> de '+nomeItem(k).toLowerCase()+' · <b>'+tem(id)+'</b> de '+nm.toLowerCase()+'.</p><p><small>'+(BEB[id]?nm+' dá '+BEB[id]+' de energia a quem bebe e deixa tonto por um tempo. Só os adultos bebem.':'Queijo dá 250 de energia a quem come, e vende bem.')+'</small></p><ul>';
+  tanques[id].forEach((t,i)=>{h+=linha(id,(id==='queijo'?'Forma ':'Barril ')+(i+1),t<0?'Pronto!':t>0?'Falta '+tempo(t):'Vazio',t<0?'<button type="button" data-tira="'+i+'">'+f.verbo+'</button>':t>0?'':'<button type="button" data-enche="'+i+'"'+(tem(k)>=q?'':' disabled')+'>Encher: '+qtd(q,k)+'</button>');});
   abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(()=>fabricaM(id));
   em('[data-enche]',d=>{if(tem(k)<q)return;soma(k,-q);tanques[id][+d.enche]=f.t;tocar('agua');mudou();fabricaM(id);});
   em('[data-tira]',d=>{if(tanques[id][+d.tira]>=0)return;tanques[id][+d.tira]=0;soma(id,1);tocar('colher');ganha(8);conta('bebida',1);mudou();fabricaM(id);});
@@ -92,3 +93,28 @@ function beber(k){
   soma(k,-1);P.energia=Math.min(EMAX,P.energia+BEB[k]);P.tonto=Math.min(90,(P.tonto||0)+30);tocar('beber');if(cena!=='casa')dizer(P.x,P.y-40*P.e,'Hic!');return true;
 }
 function fabLe(o){for(const id in tanques)if(o&&Array.isArray(o[id]))tanques[id]=[0,1,2].map(i=>+o[id][i]||0);}
+
+/* ---------- queijaria, ordenha, verduras e fruteiras novas, interiores das fábricas ---------- */
+FAB.queijo={nome:'Queijaria',x:470,y:534,ing:['leite',3],t:140,teto:'#d99a2a',faz:'queijo',verbo:'Tirar da forma'};tanques.queijo=[0,0,0];
+DES.alface=(g,f)=>{for(const[x,y,r,c]of[[-2.6,-2,2.6,'#8fd46a'],[2.6,-2,2.6,'#7cc85a'],[0,-3.6,3,'#a6e07c'],[0,-1.6,2.2,'#c4ee9a']])el(g,x,y,r,r*.8,c);};
+DES.milho=(g,f)=>{tubo(g,'#6fae3f',.9,g=>{g.moveTo(0,0);g.lineTo(0,-12);});for(const[y,s]of[[-4,1],[-7,-1],[-10,1]])el(g,s*2.6,y,3,.8,'#58b368',s*-.5);if(f>=.7){el(g,1.6,-6.4,1.3,2.6,'#f6c945',.3);el(g,-1.6,-9,1.2,2.3,'#f6c945',-.3);}};
+DES.manga=(g,f)=>arvoreta(g,f,'#3f8f47','#f6a23a','#9fcf5a',1);DES.limao=(g,f)=>arvoreta(g,f,'#4fa357','#f2e24a','#b9dc6a');
+ICO.alface=g=>{for(const[x,y,r,c]of[[-2,.6,3,'#7cc85a'],[2,.6,3,'#8fd46a'],[0,-1.4,3.4,'#a6e07c'],[0,1,2.2,'#c4ee9a']])el(g,x,y,r,r*.85,c);};
+ICO.milho=g=>{g.save();g.rotate(.5);el(g,0,0,2.2,4.4,luz(g,'#f6c945',-4,4,.16));g.strokeStyle='rgba(180,120,20,.5)';g.lineWidth=.3;for(const x of[-.9,0,.9]){g.beginPath();g.moveTo(x,-3.6);g.lineTo(x,3.6);g.stroke();}pronto(g);el(g,-2,2.6,1.4,3,'#58b368',-.5);el(g,2,2.6,1.4,3,'#4c9a4a',.5);g.restore();};
+ICO.manga=g=>{g.save();g.rotate(-.4);el(g,0,.4,3,3.9,luz(g,'#f6a23a',-3.4,4.2,.18));el(g,-.6,-1.6,1.6,1.4,'rgba(224,71,90,.55)',0,0);g.restore();el(g,1.6,-3.6,1.5,.7,'#58b368',-.5);};
+ICO.limao=g=>{el(g,0,0,3.6,2.9,luz(g,'#f2e24a',-2.6,3,.16));el(g,3.5,0,.7,.6,'#e6d43a');el(g,-1.2,-.9,.9,.5,'rgba(255,255,255,.6)',-.4,0);el(g,-1.4,-3,1.4,.7,'#58b368',.5);};
+ICO.queijo=g=>{forma(g,luz(g,'#f6c945',-3,3,.14),g=>{g.moveTo(-4.4,2.6);g.lineTo(4.4,2.6);g.lineTo(4.4,-.6);g.lineTo(-4.4,-2.8);});for(const[x,y,r]of[[-2,1,.8],[1.4,.6,.9],[3,1.6,.5],[-.6,-.6,.5]])el(g,x,y,r,r*.8,'#e0a52a');};
+function ordenha(a,p){const n=a.leite|0;if(!n)return false;a.leite=0;soma('leite',n);dizer(a.x,a.y-SP[a.t].h-8,'+'+n+' Leite');tocar('agua',a.x,a.y);ganha(2*n);conta('bicho',n);a.dir=p.x>a.x?1:-1;a.amor=Math.min(100,a.amor+4);return true;}
+function fabImg(id){const f=FAB[id],n=Math.min(tem(id)+(cel[id]|0),14);return retrato(640,220,2,0,0,g=>{
+  g.fillStyle=id==='queijo'?'#efe6cf':'#b9a58a';g.fillRect(0,0,320,110);g.strokeStyle='rgba(90,58,34,.25)';g.lineWidth=.6;for(let y=14;y<86;y+=14){g.beginPath();g.moveTo(0,y);g.lineTo(320,y);g.stroke();}
+  g.fillStyle='#8a6a45';g.fillRect(0,86,320,24);pronto(g);
+  tanques[id].forEach((t,i)=>{const x=40+i*56,cheio=t!==0;
+    if(id==='queijo'){g.beginPath();g.roundRect(x-20,52,40,36,4);g.fillStyle='#cfd6dd';g.fill();g.stroke();el(g,x,54,18,5,cheio?'#fff6d0':'#aab4bd');}
+    else if(id==='cachaca'){el(g,x,66,17,20,'#c98a2a');g.beginPath();g.roundRect(x-5,34,10,14,3);g.fillStyle='#c98a2a';g.fill();g.stroke();tubo(g,'#c98a2a',1.6,g=>{g.moveTo(x+4,38);g.quadraticCurveTo(x+22,34,x+22,56);});}
+    else{el(g,x,64,19,23,'#a8744a');for(const y of[50,64,78]){g.beginPath();g.moveTo(x-17,y);g.lineTo(x+17,y);g.stroke();}el(g,x,64,5,5,cheio?(id==='vinho'?'#7a1f3a':'#f6b83a'):'#6b4a2a');}
+    if(t<0){g.fillStyle='#f6c945';g.beginPath();g.arc(x+15,44,6,0,TAU);g.fill();g.stroke();g.fillStyle='#3b2a2a';g.font='700 9px sans-serif';g.textAlign='center';g.fillText('!',x+15,47);}
+    else if(t>0){g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(x-15,92,30,5,2);g.fill();g.stroke();g.fillStyle='#58b368';g.fillRect(x-14,93,28*(1-t/f.t),3);}});
+  for(const y of[40,66]){g.beginPath();g.rect(200,y,108,3.4);g.fillStyle='#6b4a2a';g.fill();g.stroke();}
+  for(let i=0;i<n;i++){const x=208+(i%7)*14.6,y=i<7?40:66;g.save();g.translate(x,y-8);g.scale(1.7,1.7);ICO[id](g);g.restore();}
+  if(!n){g.fillStyle='rgba(59,42,42,.55)';g.font='600 8px sans-serif';g.textAlign='center';g.fillText('prateleiras vazias',254,58);}
+});}

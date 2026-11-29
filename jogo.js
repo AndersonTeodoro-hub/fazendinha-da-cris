@@ -9,6 +9,10 @@ Object.entries({cao:'latido',gato:'miau',galinha:'cacarejo',ovelha:'bale',porco:
 const PLANTAS={
  uva:{nome:'Uva',sem:8,t:210,janela:420,v:14,n:2},
  cana:{nome:'Cana-de-açúcar',sem:6,t:180,janela:420,v:10,n:3},
+ alface:{nome:'Alface',sem:3,t:80,janela:300,v:8,n:3},
+ milho:{nome:'Milho',sem:5,t:150,janela:360,v:13,n:3},
+ limao:{nome:'Limão',sem:11,t:280,janela:480,v:34,n:1},
+ manga:{nome:'Manga',sem:14,t:320,janela:480,v:44,n:1},
  capim:{nome:'Capim',sem:2,t:60,janela:400,racao:3},
  trigo:{nome:'Trigo',sem:3,t:120,janela:360,racao:2},
  salsa:{nome:'Salsa',sem:3,t:70,janela:300,v:7},
@@ -32,8 +36,8 @@ const RECEITAS={
  bolo:{nome:'Bolo de morango',ing:{morango:1,ovo:1,leite:1},v:80},
  torta:{nome:'Torta de abóbora',ing:{abobora:1,leite:1,ovo:1},v:120}
 };
-const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente',vinho:'Vinho',cerveja:'Cerveja',cachaca:'Cachaça'};
-const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2,vinho:90,cerveja:40,cachaca:70};
+const NOME={racao:'Ração',madeira:'Madeira',ovo:'Ovo',leite:'Leite',la:'Lã',trufa:'Trufa',presente:'Presente',vinho:'Vinho',cerveja:'Cerveja',cachaca:'Cachaça',queijo:'Queijo'};
+const VENDA={ovo:6,leite:14,la:11,trufa:17,presente:9,madeira:2,vinho:90,cerveja:40,cachaca:70,queijo:60};
 for(const k in PLANTAS)if(PLANTAS[k].v){NOME[k]=PLANTAS[k].nome;VENDA[k]=PLANTAS[k].v;}
 for(const k in RECEITAS){NOME[k]=RECEITAS[k].nome;VENDA[k]=RECEITAS[k].v;}
 const DESPENSA=['ovo','leite'].concat(Object.keys(PLANTAS).filter(k=>PLANTAS[k].v)).sort((a,b)=>VENDA[a]-VENDA[b]);
@@ -61,7 +65,7 @@ const STATS=['comida','agua','amor'];
 let animais=[],potes=[],itens=[],coracoes=[],textos=[],bola=null,sel=null,ferramenta='amor';
 let moedas=40,jogadora='',som=true,T=0,relogio=DIA*.05,chamar=0,noite=false,escV=0,sorriso=0,dormindo=false,dormNoite=false,cena='fazenda',decor=null,fogo=0,refeicao=null,tvOn=false;
 let inv={racao:5,s_cenoura:4,s_capim:2},semente='cenoura',casa={parede:0,moveis:[]},familia={ele:'Esposo',filha:'Filha'};
-const MAXC=60,novoCant=i=>({x:i<44?58+i%4*32:186+(i-44)%2*32,y:i<44?(i<12?246:270)+(i/4|0)*26:348+((i-44)/2|0)*26,lavrado:i<12,k:null,g:0,agua:0,seco:0,pronto:0,morta:false});
+const MAXC=100,novoCant=i=>({x:i<78?50+i%6*23:196+(i-78)%2*23,y:i<78?246+(i/6|0)*23:315+((i-78)/2|0)*23,lavrado:i<12,k:null,g:0,agua:0,seco:0,pronto:0,morta:false});
 const canteiros=[];for(let i=0;i<12;i++)canteiros.push(novoCant(i));
 const arvores=[[330,214],[376,242],[424,210],[454,266],[330,430],[440,424],[448,350],[505,176],[600,230],[730,200],[560,330],[650,392],[716,300],[486,500],[300,480],[262,452],[716,526]].map(([x,y],i)=>({x,y,i,hp:3,t:0,total:REBROTA,treme:0}));
 const EMAX=500,pessoaNova=(id,x,y,e,o)=>({id,x,y,tx:x,ty:y,dir:1,ph:0,mov:false,meta:null,rota:[],wait:1,pausa:0,e,o,energia:EMAX,tarefa:'',dentro:false,comeu:false});
@@ -88,13 +92,13 @@ function audio(){
     carregaSons();return AC;}catch(e){return null;}
 }
 /* gravações reais (domínio público); enquanto não carregam, ou se falharem, toca o som sintetizado */
-const AMOSTRA={},SONS=['latido','latido2','miau','mugido','cacarejo','oinc','bale','galo','regar','beber','pingo','porta','sapo','a_fogo','a_passaros','a_grilos','a_chuva','a_motor'],ALIAS={agua:'pingo'},AMB={};let sapoT=0;
+const AMOSTRA={},SONS=['latido','latido2','miau','mugido','cacarejo','oinc','bale','galo','regar','beber','pingo','porta','sapo','a_fogo','a_passaros','a_grilos','a_chuva','a_motor','a_vento','trovao'],ALIAS={agua:'pingo'},AMB={};let sapoT=0;
 function carregaSons(){if(carregaSons.ok)return;carregaSons.ok=true;SONS.forEach(k=>fetch('sons/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{AMOSTRA[k]=b;}).catch(()=>{}));}
 function amostra(k,v){k=ALIAS[k]||k;if(k==='latido'&&Math.random()<.4)k='latido2';const b=AMOSTRA[k],a=b&&audio();if(!a)return false;
   const s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.playbackRate.value=.94+Math.random()*.12;g.gain.value=v;s.connect(g).connect(a.destination);s.start();return true;}
 function ambiente(){
   if(!AC)return;const t=AC.currentTime,fora=cena!=='casa',dia=escV<.5,cala=!som||dormindo||!jogadora||document.hidden;
-  const q={a_passaros:fora&&dia&&!chuva?.1:0,a_grilos:fora&&!dia?.09:0,a_chuva:chuva?(fora?.22:.07):0,a_fogo:!fora&&fogo>0?.22:0,a_motor:cena==='cidade'&&P.carro&&P.mov?.3:0};
+  const q={a_passaros:fora&&dia&&!chuva?.1:0,a_grilos:fora&&!dia?.09:0,a_chuva:chuva?(fora?.22:.07):0,a_vento:chuva?(fora?.13:.04):0,a_fogo:!fora&&fogo>0?.22:0,a_motor:cena==='cidade'&&P.carro&&P.mov?.3:0};
   for(const k in q){const m=AMB[k]||(AMB[k]={prox:0,vivos:[]}),b=AMOSTRA[k],v=cala?0:q[k];
     if(v>0&&b&&t>=m.prox){const s=AC.createBufferSource(),g=AC.createGain(),d=b.duration;s.buffer=b;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.45);g.gain.setValueAtTime(v,t+d-.5);g.gain.linearRampToValueAtTime(.0001,t+d-.03);
       s.connect(g).connect(AC.destination);s.start(t);m.prox=t+d-.5;m.vivos.push(g);s.onended=()=>{const i=m.vivos.indexOf(g);if(i>=0)m.vivos.splice(i,1);};}
@@ -135,7 +139,8 @@ const SOM={
  carinho(v){osc(660,.12,{tipo:'triangle',f2:990,v:v*.5});},
  fogo(v){chiado(.5,{bp:600,v:v*.6});osc(200,.3,{tipo:'sawtooth',f2:400,lp:800,v:v*.4});},
  clique(v){osc(600,.04,{tipo:'triangle',v:v*.5});},
- pop(v){osc(520,.05,{v:v*.5});}
+ pop(v){osc(520,.05,{v:v*.5});},
+ trovao(v){chiado(1.8,{bp:140,q:.6,v:v*1.3});osc(55,1.5,{tipo:'sawtooth',f2:36,lp:200,v});}
 };
 function tocar(n,x,y){let v=.42;if(x!==undefined){if(cena!=='fazenda')return;v*=clamp(1.15-Math.hypot(x-P.x,y-P.y)/240,0,1);if(v<.03)return;}if(!amostra(n,v*1.5)&&SOM[n])SOM[n](v);}
 const voz=a=>tocar(SP[a.t].sfx,a.x,a.y);
@@ -144,7 +149,7 @@ const voz=a=>tocar(SP[a.t].sfx,a.x,a.y);
 function gravar(){if(!jogadora)return;try{localStorage.setItem('fazendinhaHD',JSON.stringify({v:4,em:1,tq:tanques,mv:2,fe:feitos,cid:cidadeSalva(),melh,px:cena==='cidade'?WW-28:Math.round(P.x),py:cena==='cidade'?PORTAO.y:Math.round(P.y),it:itens.map(i=>[i.k,Math.round(i.x),Math.round(i.y)]),visita,ninho,peixes,xp,pedidos,diaPed,jogadora,moedas,som,t:Date.now(),relogio,dormindo,dormNoite,inv,semente,casa,familia,fogo,tvOn,
   ativo:GENTE.indexOf(P),gente:GENTE.map(p=>[Math.round(p.energia),p.tarefa]),
   h:canteiros.map(c=>({lavrado:c.lavrado,k:c.k,g:c.g,agua:c.agua,seco:c.seco,pronto:c.pronto,morta:c.morta})),arv:arvores.map(a=>[a.hp,a.t]),
-  ce:cel,a:animais.map(a=>({sx:a.sx,peso:Math.round(a.peso||45),cria:Math.round(a.cria||0),prenha:Math.round(a.prenha||0),t:a.t,n:a.n,c:a.c,x:Math.round(a.x),y:Math.round(a.y),comida:a.comida,agua:a.agua,amor:a.amor}))}));}catch(e){}}
+  ce:cel,a:animais.map(a=>({lt:a.leite|0,sx:a.sx,peso:Math.round(a.peso||45),cria:Math.round(a.cria||0),prenha:Math.round(a.prenha||0),t:a.t,n:a.n,c:a.c,x:Math.round(a.x),y:Math.round(a.y),comida:a.comida,agua:a.agua,amor:a.amor}))}));}catch(e){}}
 function ler(){try{return JSON.parse(localStorage.getItem('fazendinhaHD'));}catch(e){return null;}}
 
 /* ---------- chão ---------- */
@@ -176,7 +181,7 @@ function chao(){
     g.strokeStyle='#3f8c3d';g.lineWidth=.3;g.beginPath();g.moveTo(x,y+2.2);g.lineTo(x,y);g.stroke();
     for(let k=0;k<5;k++){const a=k/5*TAU+i;el(g,x+Math.cos(a)*t,y+Math.sin(a)*t,t*.72,t*.72,c,0,0);}el(g,x,y,t*.5,t*.5,c==='#f6c945'?'#e07a1f':'#f6c945',0,0);}
   pronto(g);
-  g.beginPath();g.roundRect(36,228,140,88,7);g.fillStyle='#b9945f';g.fill();g.lineWidth=1.6;g.strokeStyle='#8a5a34';g.stroke();pronto(g);
+  for(const[x,y,w,h]of[[36,232,143,Math.ceil(Math.min(canteiros.length,78)/6)*23+5]].concat(canteiros.length>78?[[182,301,51,Math.ceil((canteiros.length-78)/2)*23+5]]:[])){g.beginPath();g.roundRect(x,y,w,h,7);g.fillStyle='#b9945f';g.fill();g.lineWidth=1.6;g.strokeStyle='#8a5a34';g.stroke();}pronto(g);
   extrasChao(g,r);
   if(F3.ok){F3.chao(G);return;}
   arvore(g,232,TOP-12,r);arvore(g,300,TOP-15,r);arvore(g,462,TOP-13,r);
@@ -214,7 +219,7 @@ const dizer=(x,y,s)=>textos.push({x,y,s,t:0});
 const mimo=(x,y)=>{for(let i=0;i<3;i++)coracoes.push({x:x-6+i*6,y:y-(i%2)*3,t:-i*.12});sorriso=1;};
 const mimoA=a=>mimo(a.x,a.y-SP[a.t].h-2);
 function aviso(s){const e=$('aviso');e.textContent=s;e.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>e.hidden=true,5200);}
-const naHorta=(x,y)=>x>30&&x<182&&((y>222&&y<322)||(canteiros.length>12&&y>328&&y<426));
+const naHorta=(x,y)=>canteiros.some(c=>Math.abs(x-c.x)<16&&Math.abs(y-c.y)<16);
 function gasta(p,c){c*=1-.075*melh.ferr;if(p.energia<c){if(p===P)aviso(nomeDe(p)+' está sem energia. Coma à mesa, coma um prato da mochila, durma à noite ou troque de pessoa.');return false;}p.energia-=c;return true;}
 
 function crescer(dt){
@@ -235,6 +240,7 @@ function cortar(a,p){if(a.hp<=0||!gasta(p,5))return false;a.hp--;a.treme=1;tocar
   if(a.hp<=0){a.t=a.total;tocar('cair',a.x,a.y);dizer(a.x,a.y-40,'Caiu!');}return true;}
 function acordar(a){if(a.st==='sleep'){a.st='idle';a.wait=2;}a.acordado=10;}
 function carinho(a,p){
+  if(a.leite>0)return ordenha(a,p);
   if(a.cd>0)return false;a.cd=.45;a.amor=Math.min(100,a.amor+14);a.hop=.3;a.dir=p.x>a.x?1:-1;mimoA(a);voz(a);tocar('carinho',a.x,a.y);
   dizer(a.x,a.y-SP[a.t].h-7,SP[a.t].som);acordar(a);return true;
 }
@@ -267,7 +273,7 @@ function atualizar(a,dt){
   a.comida=Math.max(0,a.comida-dt*70/900);a.agua=Math.max(0,a.agua-dt*70/800);a.amor=Math.max(0,a.amor-dt*70/600);
   a.hop=Math.max(0,a.hop-dt);a.cd=Math.max(0,a.cd-dt);a.acordado=Math.max(0,a.acordado-dt);a.vem=Math.max(0,a.vem-dt);a.fala=Math.max(0,a.fala-dt);a.mov=false;
   criaPasso(a,dt);
-  if(f>=55&&produz(a)&&(a.prod-=dt)<=0){a.prod=(150+R()*100)*(1-.06*(a.t==='galinha'?melh.galinheiro:melh.ordenha));if(a.t==='galinha'&&ninho<12+4*melh.galinheiro)ninho++;else if(itens.length<14){itens.push({k:sp.prod,x:clamp(a.x-a.dir*(sp.w/2+2),10,WW-10),y:a.y+2,t:0});tocar('pop',a.x,a.y);}}
+  if(f>=55&&produz(a)&&(a.prod-=dt)<=0){a.prod=(150+R()*100)*(1-.06*(a.t==='galinha'?melh.galinheiro:melh.ordenha));if(a.t==='galinha'&&ninho<12+4*melh.galinheiro)ninho++;else if(a.t==='vaca'){if((a.leite|0)<3){a.leite=(a.leite|0)+1;tocar('pop',a.x,a.y);}}else if(itens.length<14){itens.push({k:sp.prod,x:clamp(a.x-a.dir*(sp.w/2+2),10,WW-10),y:a.y+2,t:0});tocar('pop',a.x,a.y);}}
   if(a.st!=='sleep'&&a.st!=='eat'&&R()<dt/45)voz(a);
   if((a.th-=dt)<=0){a.th=.5;pensar(a);}
   switch(a.st){
@@ -294,13 +300,13 @@ function alvoTarefa(f){const livre=t=>!GENTE.some(g=>g!==f&&g!==P&&g.alvo===t);s
   case 'lavrar':return canteiros.find(c=>(!c.lavrado||c.morta)&&livre(c));
   case 'colher':return canteiros.find(c=>c.k&&!c.morta&&c.g>=PLANTAS[c.k].t&&livre(c));
   case 'lenha':return arvores.find(a=>a.hp>0&&livre(a));
-  case 'recolher':return itens.find(livre)||(ninho>0&&livre(GALINHEIRO)?GALINHEIRO:null);
+  case 'recolher':return itens.find(livre)||animais.find(a=>a.leite>0&&livre(a))||(ninho>0&&livre(GALINHEIRO)?GALINHEIRO:null);
   case 'pescar':return peixes>0?MARGEM:null;
   case 'carinho':return animais.filter(a=>a.amor<70&&livre(a)).sort((a,b)=>a.amor-b.amor)[0];
   case 'alimentar':return animais.find(a=>((a.comida<50&&tem('racao'))||a.agua<50)&&livre(a));}}
 function fazTarefa(f,t){switch(f.tarefa){
   case 'regar':return regarC(t,f);case 'lavrar':return lavrarC(t,f);case 'colher':return colherC(t,f);case 'lenha':return cortar(t,f);
-  case 'recolher':return t===GALINHEIRO?recolheNinho():apanhar(itens.indexOf(t));case 'pescar':return pescaAuto(f);case 'carinho':return carinho(t,f);
+  case 'recolher':return t===GALINHEIRO?recolheNinho():t.leite?ordenha(t,f):apanhar(itens.indexOf(t));case 'pescar':return pescaAuto(f);case 'carinho':return carinho(t,f);
   case 'alimentar':return t.comida<50&&tem('racao')?dar(t,'comida',f):dar(t,'agua',f);}}
 const ORDEM={'':'Vou descansar um pouco.',regar:'Vou regar a horta!',lavrar:'Vou passar a enxada!',colher:'Vou colher o que está maduro!',lenha:'Vou cortar lenha!',recolher:'Vou recolher os ovos e os produtos!',carinho:'Vou dar carinho aos bichos!',alimentar:'Vou dar ração e água aos bichos!',pescar:'Vou pescar no lago!'},
   NADA={regar:'Não há nada para regar agora.',lavrar:'A terra já está toda lavrada.',colher:'Ainda não há nada maduro.',lenha:'As árvores ainda estão crescendo.',recolher:'Não há nada para recolher agora.',carinho:'Os bichos estão todos contentes.',alimentar:'Os bichos estão de barriga cheia.',pescar:'O lago está sem peixe.'},
@@ -383,7 +389,7 @@ function acaoCanteiro(c,quieto){
   const p=PLANTAS[c.k];
   if(c.g>=p.t)colherC(c,P);else if(!quieto)dizer(c.x,y,p.nome+': '+(c.agua<=0?'precisa de água! ':'')+'falta '+tempo(p.t-c.g));
 }
-const noCanteiro=(x,y)=>canteiros.find(c=>Math.abs(x-c.x)<14&&Math.abs(y-c.y)<10);
+const noCanteiro=(x,y)=>canteiros.find(c=>Math.abs(x-c.x)<11.5&&Math.abs(y-c.y)<11.5);
 function pintar(x,y){const c=noCanteiro(x,y);if(c&&!pintados.has(c)){pintados.add(c);acaoCanteiro(c,true);}}
 function alvoAndar(x,y){P.meta=null;if(cena==='casa')rotaCasa(P,x,y);else if(cena==='cidade')cidadeAlvo(x,y);else{P.rota=[];P.tx=clamp(x,8,WW-8);P.ty=clamp(y,TOP+6,WH-5);}}
 function toque(x,y){
@@ -471,7 +477,7 @@ function desFazenda(){
   if(escV<1)for(let i=0;i<4;i++){const x=(T*3.5+i*190)%(WW+160)-80;el(cx,x,TOP+30+i*70,58,20,'rgba(20,60,40,'+.07*(1-escV)+')',0,0);}
   canteiros.forEach(c=>canteiro(cx,c));
   const L=[];
-  canteiros.forEach(c=>{if(c.k)L.push([c.y+7,()=>{const pl=PLANTAS[c.k],f=c.g/pl.t,n=pl.n===1?[[0,1.6]]:pl.n===2?[[-6,1.25],[6,1.25]]:[[-8,1.15],[0,1.15],[8,1.15]];
+  canteiros.forEach(c=>{if(c.k)L.push([c.y+7,()=>{const pl=PLANTAS[c.k],f=c.g/pl.t,n=pl.n===1?[[0,1.5]]:pl.n===2?[[-4.6,1.15],[4.6,1.15]]:[[-6,1.05],[0,1.05],[6,1.05]];
     n.forEach(([dx,e],i)=>{cx.save();cx.translate(c.x+dx,c.y+5+(i%2));cx.scale(e,e);planta(cx,c.k,f,c.morta,T+i+c.x);cx.restore();});pronto(cx);}]);});
   L.push([262,()=>poco(cx,204,262)]);
   arvores.forEach(a=>L.push([a.y,()=>arvoreCorte(cx,a,T)]));
@@ -600,7 +606,7 @@ function loja(aba){
     ks.forEach(k=>{h+=linha(k,NOME[k]+' ×'+inv[k],'Paga '+VENDA[k]+' cada','<button type="button" data-v1="'+k+'">Vender 1</button>'+(inv[k]>1?'<button type="button" data-vt="'+k+'">Vender '+inv[k]+': +'+VENDA[k]*inv[k]+'</button>':''));});}
   abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(loja);
   if($('nomeBicho'))$('nomeBicho').value=nomeLivre();
-  if($('maisCant'))$('maisCant').onclick=()=>{moedas-=precoCant();canteiros.push(novoCant(canteiros.length));tocar('moeda');mudou();loja();};
+  if($('maisCant'))$('maisCant').onclick=()=>{moedas-=precoCant();canteiros.push(novoCant(canteiros.length));chao();tocar('moeda');mudou();loja();};
   em('[data-bicho]',d=>{const t=d.bicho,n=$('nomeBicho').value.trim()||nomeLivre();moedas-=SP[t].preco;const a=novo(t,n,R()*9|0,40,TOP+14);criaInicio(a);a.sx=d.sx==='m'?'m':'f';animais.push(a);tocar('moeda');voz(a);mudou();fechar();aviso(n+' chegou à fazenda!');});
   em('[data-item]',d=>{moedas-=+d.p;soma(d.item,1);tocar('moeda');loja();});
   em('[data-fazer]',d=>{soma('madeira',-MOVEIS[d.fazer].mad);soma('m_'+d.fazer,1);tocar('machado');loja();});
@@ -612,7 +618,7 @@ function mochila(aba,premio){
   abaMochila=aba||abaMochila;let h='<h2>Mochila</h2>'+(premio?'<p class="premio">Dentro do presente havia: <b>'+premio+'</b>!</p>':'')+abas([['coisas','Coisas'],['bichos','Bichos'],['ajuda','Como jogar']],abaMochila);
   if(abaMochila==='coisas'){const ks=Object.keys(inv);h+='<p>Moedas: <b>'+moedas+'</b>. Para vender, abra a Loja, aba Vender.</p><ul>';
     if(!ks.length)h+='<li class="vazio">A mochila está vazia.</li>';
-    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
+    ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]||k==='queijo'?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]||k==='queijo'?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
     h+='</ul>';}
   else if(abaMochila==='bichos'){h+='<button type="button" id="todos">Chamar todos</button><button type="button" id="todosRio">Mandar todos beber água no rio</button><ul>';
     animais.forEach((a,i)=>{h+='<li><img alt="" src="'+img(a.t)+'"><span><b>'+esc(a.n)+'</b><small>'+STATS.map(k=>'<i class="mini'+(a[k]<30?' baixo':'')+'" title="'+k+'"><i style="width:'+a[k]+'%"></i></i>').join('')+'</small></span><span class="bots"><button type="button" data-chamar="'+i+'">Chamar</button></span></li>';});
@@ -620,7 +626,7 @@ function mochila(aba,premio){
   else h+='<ul class="ajuda"><li><b>Andar:</b> toque ou arraste o dedo (ou o mouse) e a pessoa segue.</li><li><b>Ver mais longe:</b> use os botões + e −, a roda do mouse ou dois dedos. O botão Tudo mostra a fazenda inteira.</li><li><b>Família:</b> toque no nome lá em cima para trocar de pessoa ou dar tarefas ao pai, à filha e à mãe. Cada um tem energia, que se gasta a trabalhar.</li>'+
     '<li><b>Refeições:</b> a vovó chama para o almoço e para a janta. Quem estiver em tarefas vai sozinho; quem está nas suas mãos tem de ir até a sala. A vovó usa três coisas da mochila (ovos, leite, colheitas): com a despensa cheia, a energia volta toda.</li>'+
     '<li><b>Horta:</b> Enxada prepara a terra, Semente planta (toque de novo em Semente para escolher outra), Regador rega. Sem água a planta para de crescer e murcha. Depois de madura, colha com a Mão antes de a barra acabar.</li>'+
-    '<li><b>Bichos:</b> uma ração e água por dia chegam. Capim e trigo viram ração. Bichos felizes deixam ovos, leite e lã.</li><li><b>Casas dos bichos:</b> à noite a vaca vai para o curral, as galinhas para o galinheiro e os cachorros para as casinhas. Os ovos ficam no galinheiro: toque nele para recolher.</li><li><b>Lago:</b> toque no lago com a Mão para pescar. Peixe vende-se ou vai para a panela. Com a Ração selecionada, o toque alimenta os peixes e nascem mais.</li><li><b>Louro:</b> o papagaio do viveiro vê tudo. Toque nele para saber as novidades; ele também avisa sozinho quando há algo urgente.</li><li><b>Estações e chuva:</b> a cada três dias muda a estação. Na primavera tudo cresce mais depressa, no verão a terra seca mais depressa, no inverno as plantas crescem devagar. Quando chove, a horta fica regada sozinha.</li><li><b>Mascate:</b> dia sim, dia não, Seu Chico chega de manhã com a carroça e para perto da casa. Toque nele para trocar coisas; ele traz sementes que a loja ainda não vende.</li><li><b>Mais canteiros:</b> compre na Loja, aba Horta, a partir do nível 2.</li><li><b>Machado:</b> corte árvores para ter madeira. Elas voltam a crescer.</li>'+
+    '<li><b>Bichos:</b> uma ração e água por dia chegam. Capim e trigo viram ração. Bichos felizes deixam ovos e lã; a vaca enche o úbere e mostra um balão de leite: toque nela com a Mão para ordenhar.</li><li><b>Casas dos bichos:</b> à noite a vaca vai para o curral, as galinhas para o galinheiro e os cachorros para as casinhas. Os ovos ficam no galinheiro: toque nele para recolher.</li><li><b>Lago:</b> toque no lago com a Mão para pescar. Peixe vende-se ou vai para a panela. Com a Ração selecionada, o toque alimenta os peixes e nascem mais.</li><li><b>Louro:</b> o papagaio do viveiro vê tudo. Toque nele para saber as novidades; ele também avisa sozinho quando há algo urgente.</li><li><b>Estações e chuva:</b> a cada três dias muda a estação. Na primavera tudo cresce mais depressa, no verão a terra seca mais depressa, no inverno as plantas crescem devagar. Quando chove, a horta fica regada sozinha.</li><li><b>Mascate:</b> dia sim, dia não, Seu Chico chega de manhã com a carroça e para perto da casa. Toque nele para trocar coisas; ele traz sementes que a loja ainda não vende.</li><li><b>Mais canteiros:</b> compre na Loja, aba Horta, a partir do nível 2.</li><li><b>Machado:</b> corte árvores para ter madeira. Elas voltam a crescer.</li>'+
     '<li><b>Pedidos e nível:</b> toque em Nível, lá em cima. Todas as manhãs os vizinhos fazem três pedidos que pagam mais do que a loja. Cada ação dá pontos; ao subir de nível a loja ganha sementes, bichos e móveis novos.</li><li><b>Cidade:</b> a placa "Cidade", do lado direito da fazenda, leva à rua das fazendas: visite os vizinhos, faça negócios, churrasco na praça e compras no mercado. A picape traz 6 caixas de uma vez.</li><li><b>Loja:</b> compre bichos, sementes e móveis, e venda na aba Vender o que a fazenda produz. Na aba Melhorias, evolua o regador, as ferramentas, o galinheiro e as botas.</li><li><b>Casa:</b> cozinha, sala, quarto do casal e quarto da filha. Toque no fogão a lenha para cozinhar, na TV para ligar, e use Decorar para pôr móveis.</li>'+
     '<li><b>Dormir:</b> de dia, pausa o jogo. À noite, todos dormem, acordam de manhã e com a energia cheia. O jogo guarda sozinho e fica parado enquanto estiver fechado: ao voltar, continua de onde parou.</li></ul>';
   abrir(h+'<button type="button" id="sairM">Fechar</button>');ligar(mochila);
@@ -687,7 +693,7 @@ function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt)
     xp=s.xp===undefined?120:+s.xp||0;diaPed=s.diaPed===undefined?-1:s.diaPed|0;
     pedidos=Array.isArray(s.pedidos)?s.pedidos.filter(p=>p&&p.q&&Object.keys(p.q).every(k=>NOME[k])):[];if(s.xp===undefined)novidades=true;
     som=s.som!==false;$('som').textContent=som?'Som':'Mudo';
-    s.a.forEach(o=>{if(!SP[o.t])return;const a=novo(o.t,String(o.n).slice(0,14),o.c|0,o.x>0?o.x:undefined,o.y>0?o.y:undefined);STATS.forEach(k=>a[k]=clamp(+o[k]||50,s.v?0:60,100));if(o.sx){a.sx=o.sx==='m'?'m':'f';a.peso=clamp(+o.peso||45,5,100);a.cria=+o.cria||0;a.prenha=+o.prenha||0;a.cio=120+R()*200;}animais.push(a);});
+    s.a.forEach(o=>{if(!SP[o.t])return;const a=novo(o.t,String(o.n).slice(0,14),o.c|0,o.x>0?o.x:undefined,o.y>0?o.y:undefined);STATS.forEach(k=>a[k]=clamp(+o[k]||50,s.v?0:60,100));a.leite=clamp(o.lt|0,0,3);if(o.sx){a.sx=o.sx==='m'?'m':'f';a.peso=clamp(+o.peso||45,5,100);a.cria=+o.cria||0;a.prenha=+o.prenha||0;a.cio=120+R()*200;}animais.push(a);});
     if(s.v>=2){
       relogio=+s.relogio||0;dormindo=!!s.dormindo;dormNoite=!!s.dormNoite;fogo=+s.fogo||0;tvOn=!!s.tvOn;
       const bruto=s.inv||{};
@@ -699,7 +705,7 @@ function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt)
       (s.h||[]).forEach((o,i)=>{if(canteiros[i]&&(!o.k||PLANTAS[o.k]))Object.assign(canteiros[i],o);});
       (s.arv||[]).forEach((o,i)=>{if(arvores[i]){arvores[i].hp=o[0];arvores[i].t=o[1];}});
       (s.gente||[]).forEach((o,i)=>{if(GENTE[i]){GENTE[i].energia=clamp((+o[0]||0)*(s.em?1:5),0,EMAX);GENTE[i].tarefa=TAREFAS[o[1]]?o[1]:'';}});
-      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);celLe(s.ce);fabLe(s.tq);
+      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);celLe(s.ce);fabLe(s.tq);chao();
       itens=(s.it||[]).filter(i=>NOME[i[0]]).map(i=>({k:i[0],x:i[1],y:i[2],t:0}));
       if(dormindo){animais.forEach(a=>a.st='sleep');$('sono').hidden=false;$('sonoTxt').textContent='A fazenda está dormindo.';}
       else aviso('Jogo carregado, '+jogadora+': nível '+nivel()+', dia '+(Math.floor(relogio/DIA)+1)+', '+moedas+' moedas. Continua de onde parou.'+(viuCidade?'':' Novidade: a placa "Cidade", do lado direito da fazenda, leva à cidade das fazendas.'));

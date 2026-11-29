@@ -8,7 +8,7 @@ const MELHORIAS={regador:{nome:'Regador maior',ico:'regador',desc:t=>'a rega dur
   balanca:{nome:'Banca na feira',ico:'presente',desc:t=>'a feira paga '+(25+2*t)+'% a mais do que a loja.'}};
 /* conquistas: contadores do que a família já fez, com sete degraus cada */
 const D1=[10,40,100,250,600,1500,4000],D2=[5,15,40,100,250,600,1500],D3=[1,3,7,15,30,60,120];
-const CONQ={colher:['Colheitas','cenoura',D1],bicho:['Ovos, leite e produtos dos bichos','ovo',D1],madeira:['Madeira cortada','madeira',D1],peixe:['Peixes pescados','peixe',D2],prato:['Pratos cozinhados','sopa',D2],pedido:['Pedidos entregues','sino',D2],negocio:['Negócios com os vizinhos','picape',D2],churras:['Churrascos na praça','frito',D3],criacao:['Bichos criados e vendidos ao frigorífico','vaca',D2],bebida:['Vinhos, cervejas e cachaças feitos','vinho',D2]};
+const CONQ={colher:['Colheitas','cenoura',D1],bicho:['Ovos, leite e produtos dos bichos','ovo',D1],madeira:['Madeira cortada','madeira',D1],peixe:['Peixes pescados','peixe',D2],prato:['Pratos cozinhados','sopa',D2],pedido:['Pedidos entregues','sino',D2],negocio:['Negócios com os vizinhos','picape',D2],churras:['Churrascos na praça','frito',D3],criacao:['Bichos criados e vendidos ao frigorífico','vaca',D2],bebida:['Vinhos, cervejas, cachaças e queijos feitos','vinho',D2]};
 const feitos={};for(const k in CONQ)feitos[k]=0;
 const degrau=k=>CONQ[k][2].filter(q=>feitos[k]>=q).length,premio=i=>25*(i+1)*(i+1);
 function conta(k,n){const a=degrau(k);feitos[k]+=n;const b=degrau(k);for(let i=a;i<b;i++){moedas+=premio(i);tocar('sino');aviso('Conquista! '+CONQ[k][0]+': '+CONQ[k][2][i]+'. Prêmio: '+premio(i)+' moedas.');ganha(10*(i+1));}if(b>a)mudou();}
@@ -26,7 +26,7 @@ function abrePresente(){
   tocar('sino');mudou();return t;
 }
 const precoMelh=t=>Math.round(60*Math.pow(1.55,t)/5)*5,nvMelh=t=>2+2*t;
-const NV_PLANTA={capim:1,cenoura:1,salsa:1,trigo:2,couve:2,feijao:3,arroz:3,quiabo:4,tomate:4,berinjela:5,morango:6,abobora:7,cana:4,uva:5,laranja:8,abacate:9};
+const NV_PLANTA={capim:1,cenoura:1,salsa:1,trigo:2,couve:2,feijao:3,arroz:3,quiabo:4,tomate:4,berinjela:5,morango:6,abobora:7,cana:4,uva:5,alface:2,milho:3,limao:7,manga:9,laranja:8,abacate:9};
 const NV_BICHO={galinha:1,cao:1,gato:2,ovelha:3,vaca:4,porco:5};
 const NV_MOVEL={estante:3,geladeira:4,lareira:5};
 const VIZINHOS=['Dona Zefa','Seu Chico','Tia Nena','Seu Tonho','Dona Lurdes','Padre Bento','A venda do Zé','A escola'];
