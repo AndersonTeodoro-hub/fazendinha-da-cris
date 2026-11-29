@@ -9,6 +9,7 @@ function foraLago(e,tx,ty){
   e.x=LAGO.x+dx/d*1.06*LAGO.rx-dy/d*s*1.2;e.y=LAGO.y+dy/d*1.06*LAGO.ry+dx/d*s*.7;
 }
 function lar(a){
+  if(a.t==='ovelha'||a.t==='porco'||montaria(a.t))return larCercado(a);
   const i=animais.filter(b=>b.t===a.t).indexOf(a);
   if(a.t==='cao'){const c=CASINHAS[i%CASINHAS.length];return{x:c.x+(i>=CASINHAS.length?16:1),y:c.y+7};}
   if(a.t==='galinha')return{x:GALINHEIRO.x-8+(i%4)*7,y:GALINHEIRO.y+7+(i>>2)*5};

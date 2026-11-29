@@ -74,7 +74,7 @@ function fabricas3D(S,k){const{malha,lam}=k;for(const id in FAB){const f=FAB[id]
   const tri=new THREE.Shape();tri.moveTo(-17,0);tri.lineTo(0,13);tri.lineTo(17,0);tri.lineTo(-17,0);const t=malha(new THREE.ExtrudeGeometry(tri,{depth:50,bevelEnabled:false}),lam(f.teto),f.x-25,23,f.y-16);t.rotation.y=Math.PI/2;}}
 function fabricasPasso(dt){gadoPasso();for(const id in tanques)tanques[id]=tanques[id].map(t=>t>0?(t-dt<=0?-1:t-dt):t);GENTE.forEach(g=>{g.tonto=Math.max(0,(g.tonto||0)-dt);});
   if(P.tonto>0&&R()<dt*.25)dizer(P.x,P.y-40*P.e,['Hic!','Ui, o chão mexe...','Hic! Saúde!'][R()*3|0]);}
-function fabricasDesenho(L,H){const{up,somb}=H;cavaloDesenho(L,H);for(const id in FAB){const f=FAB[id],pronto1=tanques[id].some(t=>t<0),a=tanques[id].some(t=>t>0);
+function fabricasDesenho(L,H){const{up,somb}=H;cavaloDesenho(L,H);curraisDesenho(L,H);for(const id in FAB){const f=FAB[id],pronto1=tanques[id].some(t=>t<0),a=tanques[id].some(t=>t>0);
   L.push([f.y-2.5,()=>up(f.x,f.y-3,()=>{cx.beginPath();cx.roundRect(-5,-15,10,15,[5,5,0,0]);cx.fillStyle='#6b4a2a';cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-19,-25,38,7,2);cx.fillStyle=f.teto;cx.fill();cx.stroke();placa(f.nome,-19.8,4.6,36);cx.fillStyle='#fff';cx.fillText(f.nome,0,-19.8,36);
     for(const x of[-15,14]){el(cx,x,-5,4.6,5,'#a8744a');for(const y of[-7.5,-2.5]){cx.beginPath();cx.moveTo(x-4.2,y);cx.lineTo(x+4.2,y);cx.stroke();}}
     if(id==='cachaca'){el(cx,14,-13,3.4,3.4,'#c98a2a');if(a)for(let i=0;i<3;i++){const q=(T*.5+i/3)%1;el(cx,14+Math.sin(T*2+i)*2*q,-17-q*14,1.5+q*3,1.5+q*2.4,'rgba(240,240,240,'+(.5-q*.5)+')',0,0);}}})]);
@@ -90,8 +90,10 @@ function fabricaM(id){
   em('[data-tira]',d=>{if(tanques[id][+d.tira]>=0)return;tanques[id][+d.tira]=0;soma(id,1);tocar('colher');ganha(8);conta('bebida',1);mudou();fabricaM(id);});
 }
 function beber(k){
-  if(P.id==='filha')return aviso(nomeDe(P)+' é criança: bebida é só para os adultos.');if(!tem(k))return;
-  soma(k,-1);P.energia=Math.min(EMAX,P.energia+BEB[k]);P.tonto=Math.min(90,(P.tonto||0)+30);tocar('beber');if(cena!=='casa')dizer(P.x,P.y-40*P.e,'Hic!');return true;
+  const n=esc(nomeDe(P));if(P.id==='filha')return n+' é criança: bebida é só para os adultos. Troque de pessoa no nome lá em cima.';if(!tem(k))return '';
+  if(P.energia>=EMAX)return 'A energia de '+n+' já está cheia ('+EMAX+'). Guarde a bebida para quando precisar.';
+  const a=Math.round(P.energia);soma(k,-1);P.energia=Math.min(EMAX,P.energia+BEB[k]);P.tonto=Math.min(90,(P.tonto||0)+30);tocar('beber');if(cena!=='casa')dizer(P.x,P.y-40*P.e,'Hic!');
+  return n+' bebeu '+NOME[k].toLowerCase()+': energia <b>'+a+' → '+Math.round(P.energia)+'</b>. Deu uma tonturinha.';
 }
 function fabLe(o){for(const id in tanques)if(o&&Array.isArray(o[id]))tanques[id]=[0,1,2].map(i=>+o[id][i]||0);}
 
@@ -189,4 +191,33 @@ function revelaM(p,resto){
   tocar('sino');mudou();
   abrir('<h2>Presente dos seus bichos!</h2><img alt="" class="mimo" src="'+img(p.k)+'"><p class="premio">Você ganhou <b>'+p.t+'</b>!</p><p>'+p.d+'</p>'+(tem('presente')?'<button type="button" id="outro">Abrir outro presente ('+tem('presente')+')</button>':'')+'<button type="button" id="sairM">Guardar e continuar</button>');ligar(()=>{});
   if($('outro'))$('outro').onclick=()=>{soma('presente',-1);revelaM(sorteiaPresente());};
+}
+
+/* ---------- currais por espécie: recolher ou soltar ---------- */
+const presos={vaca:false,galinha:false,ovelha:false,porco:false,cavalo:false,ponei:false,cao:false,gato:false};
+const ESPECIE={vaca:['Vacas e bois','curral'],galinha:['Galinhas','galinheiro'],ovelha:['Ovelhas','cercado das ovelhas'],porco:['Porcos','chiqueiro'],cavalo:['Cavalos','estábulo'],ponei:['Pôneis','estábulo'],cao:['Cachorros','casinhas'],gato:['Gatos','porta de casa']};
+const zonaDe=t=>t==='vaca'?[CURRAL.x+6,CURRAL.y+10,CURRAL.w-12,CURRAL.h-16]:t==='galinha'?[224,130,66,34]:t==='ovelha'?[300,190,96,56]:t==='porco'?[410,190,96,56]:montaria(t)?[520,194,110,56]:t==='cao'?[446,106,62,28]:[392,TOP+8,44,18];
+const CERCADOS=[['galinha','Galinhas'],['ovelha','Ovelhas'],['porco','Porcos'],['cavalo','Cavalos']];
+const zona=a=>presos[a.t]?zonaDe(a.t):null;
+function larCercado(a){const z=zonaDe(a.t),j=animais.filter(b=>b.t===a.t||(montaria(a.t)&&montaria(b.t))).indexOf(a);return{x:z[0]+10+(j%7)*((z[2]-20)/6),y:z[1]+14+(j/7|0)%5*9};}
+function prende(t,v){presos[t]=v;animais.forEach(a=>{if(a.t===t&&(a.st==='idle'||a.st==='walk')){a.st='idle';a.wait=0;a.th=0;}});}
+function curraisM(){
+  let h='<h2>Currais e cercados</h2><p>Recolhidos, os bichos ficam no seu lugar e só saem para comer, beber ou quando forem chamados. Soltos, andam pela fazenda toda.</p><div class="abas"><button type="button" id="prT">Recolher todos</button><button type="button" id="soT">Soltar todos</button></div><ul>';
+  for(const t in ESPECIE){const n=animais.filter(a=>a.t===t).length;if(!n)continue;h+=linha(t,ESPECIE[t][0]+' · '+n,presos[t]?'Recolhidos: '+ESPECIE[t][1]:'Soltos pela fazenda','<button type="button" data-pr="'+t+'">'+(presos[t]?'Soltar':'Recolher')+'</button>');}
+  abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(curraisM);
+  em('[data-pr]',d=>{prende(d.pr,!presos[d.pr]);tocar('clique');gravar();curraisM();});
+  $('prT').onclick=()=>{for(const t in presos)prende(t,true);tocar('sino');gravar();curraisM();};$('soT').onclick=()=>{for(const t in presos)prende(t,false);tocar('sino');gravar();curraisM();};
+}
+function curralToque(x,y){
+  if(bate({x:CURRAL.x+CURRAL.w/2,y:CURRAL.y+CURRAL.h+4},34,22,x,y)){curraisM();return true;}
+  for(const[t]of CERCADOS){const z=zonaDe(t);if(bate({x:z[0]+z[2]/2,y:z[1]+z[3]+2},34,24,x,y)){curraisM();return true;}}return false;
+}
+function curraisDesenho(L,H){const{up}=H,tab=()=>{for(const y of[-12.5,-7]){cx.beginPath();cx.roundRect(-8.3,y,16.6,2.2,1);cx.fillStyle='#e8cfa2';cx.fill();cx.stroke();}cx.beginPath();cx.roundRect(-1.5,-16,3,16,[1.4,1.4,.3,.3]);cx.fillStyle=luz(cx,'#f0d9ae',-16,0,.16);cx.fill();cx.stroke();},
+    pst=()=>{cx.beginPath();cx.roundRect(-1.5,-16,3,16,[1.4,1.4,.3,.3]);cx.fillStyle=luz(cx,'#f0d9ae',-16,0,.16);cx.fill();cx.stroke();},
+    sinal=(x,y,s,p)=>L.push([y+.4,()=>up(x,y,()=>{cx.beginPath();cx.roundRect(-17,-27,34,10,2);cx.fillStyle=p?'#f6c945':'#fbefd2';cx.fill();cx.stroke();placa(s,-19.6,5.2,31);})]);
+  sinal(CURRAL.x+CURRAL.w/2,CURRAL.y+CURRAL.h+4,'Vacas',presos.vaca);
+  for(const[t,nome]of CERCADOS){const z=zonaDe(t),x0=z[0]-4,x1=z[0]+z[2]+4,y0=z[1]-4,y1=z[1]+z[3]+2,mx=(x0+x1)/2;
+    for(let x=x0+8;x<x1;x+=16)for(const y of[y0,y1]){if(y===y1&&Math.abs(x-mx)<12)continue;L.push([y,()=>up(x,y,tab)]);}
+    for(let y=y0+14;y<y1-3;y+=14)for(const x of[x0,x1])L.push([y,()=>up(x,y,pst)]);
+    sinal(mx,y1,nome,presos[t]||(t==='cavalo'&&presos.ponei));}
 }

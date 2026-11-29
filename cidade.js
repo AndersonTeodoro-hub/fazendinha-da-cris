@@ -135,7 +135,7 @@ function viaPonte(e,x,y){
     if(d1*d2<0&&d3*d4<0){const nx=-uy/l,ny=ux/l,s=(e.x-px)*nx+(e.y-py)*ny>=0?1:-1,perto=Math.hypot(e.x-px,e.y-py)<23.5;return[px+nx*s*(perto?-21:20),py+ny*s*(perto?-21:20)];}}
   return null;
 }
-const ROTA=[[600,236],[430,170],[250,160],[112,96]];let descarga=null;
+const ROTA=[[704,236],[712,170],[250,172],[112,96]];let descarga=null;
 function descargaPasso(dt){
   const d=descarga;if(!d)return;
   if(d.st==='vai'){const w=ROTA[d.wp],o={x:d.x,y:d.y,dir:d.dir,ph:0};if(ir(o,w[0],w[1],150,dt,2))d.wp++;d.x=o.x;d.y=o.y;d.dir=o.dir;if(d.wp>=ROTA.length)d.st='park';return;}
