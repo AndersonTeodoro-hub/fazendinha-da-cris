@@ -605,8 +605,8 @@ function loja(aba){
   em('[data-v1]',d=>{vender(d.v1,1);loja();});em('[data-vt]',d=>{vender(d.vt,inv[d.vt]);loja();});
   if($('tudo'))$('tudo').onclick=()=>{vendaveis().forEach(k=>{if(k!=='madeira')vender(k,inv[k]);});loja();};
 }
-function mochila(aba){
-  abaMochila=aba||abaMochila;let h='<h2>Mochila</h2>'+abas([['coisas','Coisas'],['bichos','Bichos'],['ajuda','Como jogar']],abaMochila);
+function mochila(aba,premio){
+  abaMochila=aba||abaMochila;let h='<h2>Mochila</h2>'+(premio?'<p class="premio">Dentro do presente havia: <b>'+premio+'</b>!</p>':'')+abas([['coisas','Coisas'],['bichos','Bichos'],['ajuda','Como jogar']],abaMochila);
   if(abaMochila==='coisas'){const ks=Object.keys(inv);h+='<p>Moedas: <b>'+moedas+'</b>. Para vender, abra a Loja, aba Vender.</p><ul>';
     if(!ks.length)h+='<li class="vazio">A mochila está vazia.</li>';
     ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Um mimo que o cachorro ou o gato trouxe. Abra para ver o que tem dentro.':RECEITAS[k]?'Comer dá 50% de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
@@ -623,7 +623,7 @@ function mochila(aba){
   abrir(h+'<button type="button" id="sairM">Fechar</button>');ligar(mochila);
   if($('todosRio'))$('todosRio').onclick=()=>{fechar();animais.forEach(beberRio);tocar('clique');aviso('Os bichos vão ao rio e ao lago beber água e depois voltam.');};
   if($('todos'))$('todos').onclick=()=>{fechar();if(cena!=='fazenda')return aviso('Saia de casa para chamar os bichos.');chamar=5;animais.forEach(a=>{acordar(a);a.th=0;});osc(900,.3,{f2:1500,v:.4});};
-  if($('abreP'))$('abreP').onclick=()=>{const t=abrePresente();mochila();if(t)aviso('Dentro do presente havia: '+t+'!');};
+  if($('abreP'))$('abreP').onclick=()=>{const t=abrePresente();mochila('coisas',t);};
   em('[data-comer]',d=>{soma(d.comer,-1);P.energia=Math.min(100,P.energia+50);tocar('comer');mochila();});em('[data-chamar]',d=>{fechar();chamarBicho(animais[+d.chamar]);});
 }
 function familiaM(){
