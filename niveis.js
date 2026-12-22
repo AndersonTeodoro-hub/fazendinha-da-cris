@@ -41,7 +41,7 @@ function abreNo(n){
 function proximo(n){for(let i=n+1;i<=9;i++){const l=abreNo(i);if(l.length)return 'No nível '+i+' a loja passa a ter: '+l.join(', ')+'.';}return 'Já tem tudo desbloqueado.';}
 function temPedido(p){return Object.keys(p.q).every(k=>tem(k)>=p.q[k]);}
 function rotNivel(){const e=$('nv');if(!e)return;const n=nivel(),a=xpDe(n),b=xpDe(n+1),t='Nível '+n+' <small>'+Math.floor(xp-a)+'/'+(b-a)+' XP</small><i class="mini"><i style="width:'+Math.round((xp-a)/(b-a)*100)+'%"></i></i>';
-  if(t!==rotNv){rotNv=t;e.innerHTML=t;}e.classList.toggle('pronto',pedidos.some(temPedido));}
+  if(t!==rotNv){rotNv=t;e.innerHTML=t;}e.classList.toggle('pronto',pedidos.some(temPedido)||faz.mis.some(prontaM));}
 function ganha(n){
   const a=nivel();xp+=n;const b=nivel();
   if(b>a){const pr=10*b,l=abreNo(b);moedas+=pr;tocar('sino');aviso('Subiu para o nível '+b+'! Recompensa: '+pr+' moedas.'+(titulo(b)!==titulo(a)?' Novo título: '+titulo(b)+'.':'')+(l.length?' Novo: '+l.join(', ')+'.':''));if(typeof P!=='undefined'&&cena==='fazenda'){mimo(P.x,P.y-40);dizer(P.x,P.y-50,'Nível '+b+'!');}mudou();}
@@ -62,9 +62,11 @@ function diaNovo(){
   const primeiro=diaPed<0;diaPed=d;pedidos=[geraPedido(),geraPedido(),geraPedido()];const extra=vidaDia(d);rotNivel();gravar();if(!primeiro)tocar('galo');
   if(!primeiro||extra)aviso((primeiro?'':'Bom dia! Chegaram três pedidos novos dos vizinhos.')+extra);
 }
-function pedidosM(){
-  const n=nivel(),a=xpDe(n),b=xpDe(n+1);
-  let h='<h2>Pedidos e nível</h2><p><b>Nível '+n+' · '+titulo(n)+'</b> · '+Math.floor(xp-a)+' de '+(b-a)+' pontos de XP <i class="mini larga"><i style="width:'+(xp-a)/(b-a)*100+'%"></i></i></p><p><small>Ganha pontos a plantar, colher, tratar dos bichos, cozinhar e entregar pedidos. '+proximo(n)+'</small></p><ul>';
+let abaNv='pedidos';
+function pedidosM(aba,premio){
+  abaNv=aba||abaNv;const n=nivel(),a=xpDe(n),b=xpDe(n+1),topo='<h2>Pedidos e nível</h2>'+abas([['pedidos','Pedidos'],['missoes','Missões'+(faz.mis.some(prontaM)?' !':'')],['fazenda','Fazenda']],abaNv)+(premio?'<p class="premio">'+premio+'</p>':'');
+  if(abaNv!=='pedidos'){abrir(topo+(abaNv==='missoes'?missoesH():fazendaH())+'<button type="button" id="sairM">Fechar</button>');ligar(pedidosM);return fazLigar();}
+  let h=topo+'<p><b>Nível '+n+' · '+titulo(n)+'</b> · '+Math.floor(xp-a)+' de '+(b-a)+' pontos de XP <i class="mini larga"><i style="width:'+(xp-a)/(b-a)*100+'%"></i></i></p><p><small>Ganha pontos a plantar, colher, tratar dos bichos, cozinhar e entregar pedidos. '+proximo(n)+'</small></p><ul>';
   if(!pedidos.length)h+='<li class="vazio">Os pedidos de hoje estão todos entregues. Amanhã de manhã chegam novos.</li>';
   pedidos.forEach((p,i)=>{h+='<li class="pessoa"><span><b>'+p.quem+' pede</b><small>'+Object.keys(p.q).map(k=>qtd(p.q[k],k)+' (tem '+tem(k)+')').join(', ')+'</small><small>Paga '+p.moedas+' moedas e '+p.xp+' pontos</small></span><span class="bots"><button type="button" data-ent="'+i+'"'+(temPedido(p)?'':' disabled')+'>Entregar</button></span></li>';});
   abrir(h+'</ul><p><small>Os pedidos mudam todas as manhãs. O que não for entregue perde-se.</small></p><button type="button" id="conq">Conquistas e título</button><button type="button" id="copia">Cópia de segurança do jogo</button><button type="button" id="sairM">Fechar</button>');ligar(pedidosM);$('copia').onclick=copiaM;$('conq').onclick=conquistasM;

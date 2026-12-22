@@ -167,7 +167,9 @@ function treina(a,q){let s=0;if(a.nv<NVMAX){a.xp+=q;while(a.nv<NVMAX&&a.xp>=xpFe
 const fichaF=a=>'Força <b>'+forcaDe(a)+'</b> · Vida <b>'+(a.vida===undefined?'':Math.floor(a.vida)+' de ')+vidaDe(a)+'</b>';
 /* o que é preciso para conquistar o dragão: [texto, quanto já tem, quanto pede]. Para pedir mais coisas, basta juntar uma linha. */
 const REQ_DRAGAO=[
-  ['Nível da fazenda',()=>nivel(),FERA.dragao.nv],
+  ['Nível de jogadora',()=>nivel(),FERA.dragao.nv],
+  ['Nível da fazenda',()=>faz.nv,FAZ.length],
+  ['Dias com as três missões feitas',()=>faz.dias,7],
   ['Batalhas vencidas',()=>vitorias,30],
   ['Pedidos dos vizinhos entregues',()=>feitos.pedido,50],
   ['Outros animais de batalha',()=>feras.filter(a=>a.t!=='dragao').length,6],
