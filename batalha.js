@@ -135,18 +135,18 @@ const FERA={
   galo:{nome:'Galo de briga',preco:50,nv:1,f:10,v:48,vel:7,w:26,h:34,som:'galo',draw:galoD},
   guarda:{nome:'Cão de guarda',preco:80,nv:2,f:11,v:60,vel:4,w:32,h:29,som:'latido',draw:guardaD},
   lobo:{nome:'Lobo',preco:200,nv:3,f:14,v:70,vel:6,w:36,h:35,som:'rosnado',draw:loboD},
-  javali:{nome:'Javali',preco:300,nv:5,f:12,v:95,vel:3,w:36,h:26,som:'oinc',draw:javaliD},
-  urso:{nome:'Urso',preco:600,nv:7,f:19,v:130,vel:2,w:46,h:33,som:'rugido',draw:ursoD},
-  leao:{nome:'Leão',preco:1000,nv:9,f:23,v:115,vel:5,w:42,h:40,som:'rugido',draw:leaoD},
+  javali:{nome:'Javali',preco:300,nv:5,f:12,v:95,vel:3,w:36,h:26,som:'javali',draw:javaliD},
+  urso:{nome:'Urso',preco:600,nv:7,f:19,v:130,vel:2,w:46,h:33,som:'urso',draw:ursoD},
+  leao:{nome:'Leão',preco:1000,nv:9,f:23,v:115,vel:5,w:42,h:40,som:'leao',draw:leaoD},
   /* o dragão é o fim da jornada: os requisitos estão em REQ_DRAGAO */
-  dragao:{nome:'Dragão',preco:10000,nv:25,f:38,v:210,vel:6,w:58,h:58,som:'rugido',draw:dragaoD}
+  dragao:{nome:'Dragão',preco:10000,nv:25,f:38,v:210,vel:6,w:58,h:58,som:'dragao',draw:dragaoD}
 };
 for(const k in FERA)ICO['f_'+k]=g=>{const e=(k==='lobo'||k==='dragao'?7.9:8.8)/Math.max(FERA[k].h,FERA[k].w);g.save();g.translate(k==='dragao'?.4:k==='galo'?0:-1,4.7);g.scale(e,e);FERA[k].draw(g,{c:0},MODELO);g.restore();};
 const batalhaInicio=()=>Object.assign(SOM,{
   rosnado(v){osc(95,.8,{tipo:'sawtooth',f2:135,r:.4,f3:80,trem:26,lp:700,v:v*1.1});chiado(.7,{bp:420,q:1.4,v:v*.6});},
   rugido(v){osc(85,1.3,{tipo:'sawtooth',f2:150,r:.25,f3:55,trem:19,lp:520,v:v*1.4});chiado(1.2,{bp:300,q:.8,v:v*.9});},
   golpe(v){chiado(.12,{bp:900,v:v*1.2});osc(150,.16,{f2:50,v:v*1.1});}
-});
+},{urso:v=>SOM.rugido(v),leao:v=>SOM.rugido(v),dragao:v=>SOM.rugido(v),javali:v=>SOM.oinc(v)});
 const NVMAX=30,GUARDAS=[['guarda','Sultão',1],['javali','Trovão',2],['urso','Pandora',4],['leao','Rei',6]],PLACA={x:322,y:334},LUGAR={galo:[262,374],guarda:[322,378],lobo:[394,372],javali:[384,450],leao:[506,384],urso:[596,384]};
 let feras=[],vitorias=0,guardas=GUARDAS.map(g=>({nv:g[2],dia:-1})),luta=null;
 const cresce=n=>1+.12*(n-1),forcaDe=a=>Math.round(FERA[a.t].f*cresce(a.nv)),vidaDe=a=>Math.round(FERA[a.t].v*cresce(a.nv)),xpFera=n=>40*n;

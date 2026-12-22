@@ -92,7 +92,7 @@ function audio(){
     carregaSons();return AC;}catch(e){return null;}
 }
 /* gravações reais (domínio público); enquanto não carregam, ou se falharem, toca o som sintetizado */
-const AMOSTRA={},SONS=['latido','latido2','miau','mugido','cacarejo','oinc','bale','galo','regar','beber','pingo','porta','sapo','a_fogo','a_passaros','a_grilos','a_chuva','a_motor','a_vento','trovao'],ALIAS={agua:'pingo'},AMB={};let sapoT=0;
+const AMOSTRA={},SONS=['latido','latido2','miau','mugido','cacarejo','oinc','bale','galo','regar','beber','pingo','porta','sapo','a_fogo','a_passaros','a_grilos','a_chuva','a_motor','a_vento','trovao','rosnado','javali','urso','leao','dragao'],ALIAS={agua:'pingo'},AMB={};let sapoT=0;
 function carregaSons(){if(carregaSons.ok)return;carregaSons.ok=true;SONS.forEach(k=>fetch('sons/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{AMOSTRA[k]=b;}).catch(()=>{}));}
 function amostra(k,v){k=ALIAS[k]||k;if(k==='latido'&&Math.random()<.4)k='latido2';const b=AMOSTRA[k],a=b&&audio();if(!a)return false;
   const s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.playbackRate.value=.94+Math.random()*.12;g.gain.value=v;s.connect(g).connect(a.destination);s.start();return true;}
