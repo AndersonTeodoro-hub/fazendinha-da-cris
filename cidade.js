@@ -79,8 +79,8 @@ function cidadePasso(dt){
   if(P.carro){P.y=P.ty=ry(P.x)-6;P.ty=ry(P.tx)-6;picape.x=P.x;picape.y=P.y;picape.dir=P.dir;if(P.mov&&!AMOSTRA.a_motor&&(motor-=dt)<=0){motor=.2;osc(60+R()*10,.22,{tipo:'sawtooth',lp:320,v:.13});}
     if(P.mov)POCAS.forEach(p=>{const d=Math.abs(P.x-p.x);if(d<15&&!p.in){p.in=true;if(p.lama){suj=Math.min(100,suj+22);dizer(P.x,P.y-36,suj>=100?'A picape está imunda!':'Lama!');chiado(.35,{bp:480,v:.4});}else{dizer(P.x,P.y-36,'Splash!');tocar('agua');}}else if(d>24)p.in=false;});}
   else if(P.mov&&Math.abs(P.x-MEU)<9&&P.y<CERCA+5)return irFazenda();
-  if(!P.carro){const q=xr(P.y);if(Math.abs(P.x-q)<19&&Math.abs(P.y-ry(RIOX))>20){P.x=q+(P.x<q?-19:19);if(!P.rota.length){P.tx=P.x;P.ty=P.y;}}}
-  VZS.forEach((v,i)=>{v.mov=false;v.nada=false;if(banho&&!churras){const bx=LAGOA.x-66+i*44,by=LAGOA.y+(i%2?12:-6);if(ir(v,bx,by,v.y<CERCA-16?30:60,dt,1)){v.dir=P.x>v.x?1:-1;if(R()<dt*.1)dizer(v.x,v.y-30,['Que água boa!','Olha o mergulho!','Tchibum!','Ninguém me tira daqui!'][R()*4|0]);}v.nada=v.y<CERCA-14&&naLagoa(v.x,v.y);return;}const g=gy(v),dentro=v.n?g-8:g+8,fora=v.n?v.y>g-3:v.y<g+3;
+  if(!P.carro&&!luta){const q=xr(P.y);if(Math.abs(P.x-q)<19&&Math.abs(P.y-ry(RIOX))>20){P.x=q+(P.x<q?-19:19);if(!P.rota.length){P.tx=P.x;P.ty=P.y;}}}
+  VZS.forEach((v,i)=>{v.mov=false;v.nada=false;if(luta&&luta.v===v){if(ir(v,v.gx+78,v.n?152:445,60,dt,1))v.dir=-1;return;}if(banho&&!churras){const bx=LAGOA.x-66+i*44,by=LAGOA.y+(i%2?12:-6);if(ir(v,bx,by,v.y<CERCA-16?30:60,dt,1)){v.dir=P.x>v.x?1:-1;if(R()<dt*.1)dizer(v.x,v.y-30,['Que água boa!','Olha o mergulho!','Tchibum!','Ninguém me tira daqui!'][R()*4|0]);}v.nada=v.y<CERCA-14&&naLagoa(v.x,v.y);return;}const g=gy(v),dentro=v.n?g-8:g+8,fora=v.n?v.y>g-3:v.y<g+3;
     if(churras){if(ir(v,PRACA.x-44+i*30,PRACA.y+14+(i%2)*8,44,dt,1)){v.dir=PRACA.x>v.x?1:-1;if(R()<dt*.12)dizer(v.x,v.y-40,(churras.beb?['Hic!','Saúde!','Mais uma rodada!','Ui, o chão mexe...']:['Que churrasco bom!','Passa a farofa!','Viva a vizinhança!','Tá no ponto!'])[R()*4|0]);}}
     else if(hospede&&hospede.i===i&&hospede.st===1){v.x=v.gx;v.y=dentro;}
     else if(v.chama){if(ir(v,v.gx,dentro,50,dt,1)){v.dir=P.x>v.x?1:-1;if(Math.abs(P.x-v.gx)<44){v.chama=false;tocar('carinho');vizM(i);}}}
@@ -155,7 +155,7 @@ function vizM(i,fala){
   if(v.quer){const q=v.quer,n=Math.min(tem(q.k),q.q);h+=linha(q.k,'Quer comprar '+qtd(q.q,q.k),'Paga '+q.p+' moedas cada. Você tem '+tem(q.k)+'.','<button type="button" id="vq"'+(n?'':' disabled')+'>Vender '+(n||q.q)+': +'+q.p*(n||q.q)+'</button>');}
   v.trocas.forEach((t,j)=>{h+=linha(t.rec[0]==='moedas'?'presente':t.rec[0],'Troca: você dá '+nome(t.dar),'Recebe '+nome(t.rec)+'. Você tem '+tem(t.dar[0])+'.','<button type="button" data-tr="'+j+'"'+(tem(t.dar[0])>=t.dar[1]?'':' disabled')+'>Trocar</button>');});
   if(!v.quer&&!v.trocas.length)h+='<li class="vazio">Por hoje já fizeram todos os negócios.</li>';
-  abrir(h+'</ul><p><small>Conversar e negociar aumenta a amizade. Com 30, 60 e 100 de amizade vêm presentes da fazenda '+(v.ela?'dela':'dele')+'.</small></p><button type="button" id="sairM">Fechar</button>');ligar(()=>vizM(i));
+  abrir(h+'</ul>'+(cena==='cidade'?linhaGuarda(i):'')+'<p><small>Conversar e negociar aumenta a amizade. Com 30, 60 e 100 de amizade vêm presentes da fazenda '+(v.ela?'dela':'dele')+'.</small></p><button type="button" id="sairM">Fechar</button>');ligar(()=>vizM(i));if($('invade'))$('invade').onclick=()=>invadirM(i);
   $('prosa').onclick=()=>{v.falou=true;amizade(v,5);tocar('carinho');gravar();vizM(i,FALAS[R()*FALAS.length|0]);};
   if($('vq'))$('vq').onclick=()=>{const q=v.quer,n=Math.min(tem(q.k),q.q);if(!n)return;moedas+=q.p*n;soma(q.k,-n);q.q-=n;if(!q.q)v.quer=null;tocar('moeda');ganha(3);conta('negocio',1);amizade(v,4);mudou();vizM(i,'Negócio fechado! Muito obrigad'+(v.ela?'a':'o')+'.');};
   em('[data-tr]',d=>{const t=v.trocas[+d.tr];if(!t||tem(t.dar[0])<t.dar[1])return;soma(t.dar[0],-t.dar[1]);if(t.rec[0]==='moedas')moedas+=t.rec[1];else soma(t.rec[0],t.rec[1]);v.trocas.splice(+d.tr,1);tocar('moeda');ganha(4);conta('negocio',1);amizade(v,4);mudou();vizM(i,'Boa troca para os dois!');});
@@ -245,7 +245,7 @@ function cidadeDesenho(L,H){
     fl(v.gx,(a+b)/2,()=>{cx.beginPath();cx.rect(-12,-(b-a)/2-4,24,b-a+8);cx.fillStyle='#cfa877';cx.fill();});
     for(let x=x0+8;x<x1;x+=16)for(const y of[y0,y1]){if(y===g&&Math.abs(x-v.gx)<17)continue;L.push([y,()=>up(x,y,tabua)]);}
     for(let y=y0+16;y<y1-4;y+=16)for(const x of[x0,x1])L.push([y,()=>up(x,y,poste)]);
-    L.push([g+.5,()=>up(v.gx,g,()=>{portal(cx,v.meu);placa(v.meu?'Fazenda da '+jogadora:v.nome,-21.2,v.meu?4.4:5);})]);
+    L.push([g+.5,()=>up(v.gx,g,()=>{portal(cx,v.meu);placa(v.meu?'Fazenda da '+jogadora:'Nº '+(VZS.indexOf(v)+1)+' · '+v.nome,-21.2,v.meu?4.4:5);})]);
     if(!F3.ok){L.push([hz,()=>up(v.gx+110,hz,()=>fachada(cx,60,28,v.casa,v.teto))]);L.push([hz,()=>up(v.gx-125,hz,()=>celeiroF(cx))]);}
     else L.push([hz+.5,()=>up(v.gx-125,hz+.5,()=>portaCel(cx))]);
     for(let j=0;j<18;j++){const x=v.gx-66+(j%6)*20,y=r0+(j/6|0)*22;L.push([y,()=>up(x,y,()=>planta(cx,v.k,1,false,T+j),1.25)]);}
@@ -257,14 +257,14 @@ function cidadeDesenho(L,H){
   L.push([PRACA.y,()=>{somb(PRACA.x,PRACA.y,26);up(PRACA.x,PRACA.y,()=>churrasqueira(cx,!!churras,T),1.3);if(!churras)up(PRACA.x,PRACA.y,()=>txt('Praça do churrasco',6,-30,'#fff',4.6));}]);
   L.push([CERCA+1,()=>up(MERC.x,CERCA,()=>txt('Entrada do mercado',0,-3,'#fff',4.6))]);
   L.push([picape.y,()=>{somb(picape.x,picape.y,46);up(picape.x,picape.y,()=>{cx.rotate(Math.atan((ry(picape.x+5)-ry(picape.x-5))/10)*picape.dir);picapeD(cx,carga.length,P.carro,suj);},picape.dir*1.3,1.3);}]);
-  lagoaDesenho(L,H);
-  if(!P.carro&&!P.nada&&!dormindo)L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>{if(P.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,P,T,opc(P));},P.e);}]);
+  lagoaDesenho(L,H);batalhaCidade(L,H);
+  if(!P.carro&&!P.nada&&!dormindo&&!(luta&&luta.volta!=='cidade'))L.push([P.y,()=>{anel(P.x,P.y,8*P.e,'#fff','rgba(255,255,255,.2)');up(P.x,P.y,()=>{if(P.tonto>0)cx.rotate(Math.sin(T*5)*.13);pessoa(cx,P,T,opc(P));},P.e);}]);
 }
 /* o portão e a visita, vistos de dentro da fazenda */
 function cidadeFazenda(L,H){
   const{up,fl,somb,txt}=H;
   ondas(fl,ONDAS_F);
-  L.push([TOP-2,()=>up(35,TOP-2,()=>txt('Celeiro',0,-47,'#fff',5.5))]);fabricasDesenho(L,H);
+  L.push([TOP-2,()=>up(35,TOP-2,()=>txt('Celeiro',0,-47,'#fff',5.5))]);fabricasDesenho(L,H);batalhaFazenda(L,H);
   GENTE.forEach(f=>{if(f===P||f.dentro||!f.tarefa||f.energia<=0||!USA[f.tarefa])return;const k=USA[f.tarefa];
     if(f.usa>0)L.push([f.y+.3,()=>up(f.x,f.y,()=>{cx.translate(f.dir*9,-15);cx.rotate(Math.sin(T*13)*.55*f.dir);cx.scale(.85,.85);ICO[k](cx);},f.e)]);
     else if(f.alvo)L.push([f.y+.3,()=>up(f.x,f.y,()=>{cx.translate(0,-39);cx.beginPath();cx.roundRect(-5.5,-6,11,10.5,3.5);cx.fillStyle='#fff';cx.fill();cx.stroke();cx.scale(.55,.55);cx.translate(0,3);ICO[k](cx);},f.e)]);});

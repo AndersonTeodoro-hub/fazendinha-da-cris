@@ -147,7 +147,7 @@ function tocar(n,x,y){let v=.42;if(x!==undefined){if(cena!=='fazenda')return;v*=
 const voz=a=>tocar(SP[a.t].sfx,a.x,a.y);
 
 /* ---------- gravar ---------- */
-function gravar(){if(!jogadora)return;try{localStorage.setItem('fazendinhaHD',JSON.stringify({v:4,pr:presos,em:1,tq:tanques,mv:2,fe:feitos,cid:cidadeSalva(),melh,px:cena==='cidade'?WW-28:Math.round(P.x),py:cena==='cidade'?PORTAO.y:Math.round(P.y),it:itens.map(i=>[i.k,Math.round(i.x),Math.round(i.y)]),visita,ninho,peixes,xp,pedidos,diaPed,jogadora,moedas,som,t:Date.now(),relogio,dormindo,dormNoite,inv,semente,casa,familia,fogo,tvOn,
+function gravar(){if(!jogadora)return;try{localStorage.setItem('fazendinhaHD',JSON.stringify({v:4,pr:presos,bt:batalhaSalva(),em:1,tq:tanques,mv:2,fe:feitos,cid:cidadeSalva(),melh,px:cena==='cidade'&&!(luta&&luta.volta!=='cidade')?WW-28:Math.round(P.x),py:cena==='cidade'&&!(luta&&luta.volta!=='cidade')?PORTAO.y:Math.round(P.y),it:itens.map(i=>[i.k,Math.round(i.x),Math.round(i.y)]),visita,ninho,peixes,xp,pedidos,diaPed,jogadora,moedas,som,t:Date.now(),relogio,dormindo,dormNoite,inv,semente,casa,familia,fogo,tvOn,
   ativo:GENTE.indexOf(P),gente:GENTE.map(p=>[Math.round(p.energia),p.tarefa]),
   h:canteiros.map(c=>({lavrado:c.lavrado,k:c.k,g:c.g,agua:c.agua,seco:c.seco,pronto:c.pronto,morta:c.morta})),arv:arvores.map(a=>[a.hp,a.t]),
   ce:cel,a:animais.map(a=>({lt:a.leite|0,sx:a.sx,peso:Math.round(a.peso||45),cria:Math.round(a.cria||0),prenha:Math.round(a.prenha||0),t:a.t,n:a.n,c:a.c,x:Math.round(a.x),y:Math.round(a.y),comida:a.comida,agua:a.agua,amor:a.amor}))}));}catch(e){}}
@@ -346,7 +346,7 @@ function passo(dt){
   else if(ir(P,P.tx,P.ty,velP(),dt,1)&&P.meta){const m=P.meta;P.meta=null;if(!cidadeChega(m))(m==='casa'?entrar():m==='pescar'?pescar():sair());}
   if(cena==='fazenda'&&P.mov&&Math.abs(P.x-400)<7&&P.y<TOP+9){P.meta=null;entrar();}
   Q=cena==='fazenda'?P:PORTA;
-  crescer(dt);refeicoes();diaNovo();extrasPasso(dt);vidaPasso(dt);cidadePasso(dt);
+  crescer(dt);refeicoes();diaNovo();extrasPasso(dt);vidaPasso(dt);cidadePasso(dt);batalhaPasso(dt);
   if(bola){
     if(!bola.chao){bola.t+=dt/.6;const k=Math.min(1,bola.t);bola.x=bola.sx+(bola.tx-bola.sx)*k;bola.y=bola.sy+(bola.ty-bola.sy)*k;bola.z=Math.sin(Math.PI*k)*26;if(k>=1)bola.chao=true;}
     else if(!bola.de&&(bola.vida-=dt)<=0)bola=null;
@@ -354,7 +354,7 @@ function passo(dt){
   animais.forEach(a=>atualizar(a,dt));GENTE.forEach(f=>{if(f!==P&&!(descarga&&descarga.c===f))familiaPasso(f,dt);});arvores.forEach(a=>a.treme=Math.max(0,a.treme-dt*3));
   for(let i=itens.length-1;i>=0;i--){itens[i].t+=dt;if(cena==='fazenda'&&Math.hypot(itens[i].x-P.x,itens[i].y-P.y)<10)apanhar(i);}
   const k=Math.min(1,dt*5),mw=cena==='casa'?CW:cena==='cidade'?CIW:WW,mh=cena==='casa'?CH:cena==='cidade'?CIH:WH;
-  cam.x+=((mw<=W?(mw-W)/2:clamp(P.x-W/2,0,mw-W))-cam.x)*k;cam.y+=((mh<=H?(mh-H)/2:clamp(P.y-H*.58,0,mh-H))-cam.y)*k;
+  const F=foco();cam.x+=((mw<=W?(mw-W)/2:clamp(F.x-W/2,0,mw-W))-cam.x)*k;cam.y+=((mh<=H?(mh-H)/2:clamp(F.y-H*.58,0,mh-H))-cam.y)*k;
 }
 
 /* ---------- ações da pessoa ativa ---------- */
@@ -399,7 +399,7 @@ function toque(x,y){
   if(cena==='cidade')return cidadeToque(x,y);
   for(let i=itens.length-1;i>=0;i--)if(bate(itens[i],22,14,x,y)){apanhar(i);return;}
   if(bate({x:400,y:TOP+1},22,28,x,y)){P.tx=400;P.ty=TOP+7;P.meta='casa';return;}
-  if(extrasToque(x,y)||vidaToque(x,y)||cidadeToqueFaz(x,y)||fabricaToque(x,y)||curralToque(x,y))return;
+  if(batalhaToque(x,y)||extrasToque(x,y)||vidaToque(x,y)||cidadeToqueFaz(x,y)||fabricaToque(x,y)||curralToque(x,y))return;
   const gx=clamp(x,8,WW-8),gy=clamp(y,TOP+6,WH-5);
   if(ferramenta==='bola'){atirar(gx,gy);return;}
   let alvo=null;animais.forEach(a=>{const s=SP[a.t];if(bate(a,s.w+6,s.h+3,x,y)&&(!alvo||a.y>alvo.y))alvo=a;});
@@ -438,7 +438,7 @@ function dormir(){dormindo=true;dormNoite=noite;bola=null;sel=null;animais.forEa
   $('sonoTxt').innerHTML=dormNoite?'Boa noite! A família toda está dormindo.<br>Ao acordar é manhã e todos têm a energia cheia.':'A fazenda está em pausa.<br>Nada cresce, murcha ou passa fome até acordar.';
   $('sono').hidden=false;gravar();osc(500,.5,{f2:250,v:.35});}
 function despertar(){dormindo=false;animais.forEach(a=>{a.st='idle';a.wait=1;a.acordado=8;});$('sono').hidden=true;
-  if(dormNoite){relogio=(Math.floor(relogio/DIA)+1)*DIA+DIA*.02;GENTE.forEach(p=>{p.energia=EMAX;p.dentro=false;});dormNoite=false;}
+  if(dormNoite){relogio=(Math.floor(relogio/DIA)+1)*DIA+DIA*.02;GENTE.forEach(p=>{p.energia=EMAX;p.dentro=false;});feras.forEach(a=>a.vida=vidaDe(a));dormNoite=false;}
   gravar();osc(400,.4,{f2:800,v:.35});aviso('Bom dia, '+jogadora+'!');}
 function controlar(i){
   const n=GENTE[i];if(n===P)return;const era=P,antes=cena;
@@ -591,7 +591,7 @@ function sementes(){
 }
 function loja(aba){
   abaLoja=aba||abaLoja;let h='<h2>Loja</h2><p>Moedas: <b>'+moedas+'</b> · Madeira: <b>'+tem('madeira')+'</b></p>'+abas([['bichos','Bichos'],['horta','Horta'],['casa','Casa'],['melhorias','Melhorias'],['vender','Vender']],abaLoja);
-  if(abaLoja==='bichos'){h+='<label for="nomeBicho">Nome do novo bicho</label><input id="nomeBicho" maxlength="12" autocomplete="off"><ul>';
+  if(abaLoja==='bichos'){h+='<button type="button" id="irFeras">Animais de batalha: galo, lobo, urso, leão, dragão</button><label for="nomeBicho">Nome do novo bicho</label><input id="nomeBicho" maxlength="12" autocomplete="off"><ul>';
     for(const t in SP){const s=SP[t];const d=moedas<s.preco||cheio(t)?' disabled':'';h+=linha(t,s.nome+' · '+s.preco+' moedas',(s.desc||'Dá '+NOME[s.prod].toLowerCase()+'.')+' Macho e fêmea juntos dão filhotes.',(nivel()<NV_BICHO[t]?'<button type="button" disabled>Nível '+NV_BICHO[t]+'</button>':'<button type="button" data-bicho="'+t+'" data-sx="f"'+d+'>Fêmea</button><button type="button" data-bicho="'+t+'" data-sx="m"'+d+'>Macho</button>'));}}
   else if(abaLoja==='horta'){h+='<ul>'+linha('racao','Ração','Uma por bicho por dia. Tem: '+tem('racao'),'<button type="button" data-item="racao" data-p="4"'+(moedas<4?' disabled':'')+'>4 moedas</button>');
     if(canteiros.length<MAXC)h+=linha('enxada','Novo canteiro','Mais terra para plantar. Tem '+canteiros.length+' de '+MAXC+'.',nivel()<2?'<button type="button" disabled>Nível 2</button>':'<button type="button" id="maisCant"'+(moedas<precoCant()?' disabled':'')+'>'+precoCant()+' moedas</button>');
@@ -606,6 +606,7 @@ function loja(aba){
     if(!ks.length)h+='<li class="vazio">Nada para vender. Colha, recolha ovos e leite, ou cozinhe.</li>';
     ks.forEach(k=>{h+=linha(k,NOME[k]+' ×'+inv[k],'Paga '+VENDA[k]+' cada','<button type="button" data-v1="'+k+'">Vender 1</button>'+(inv[k]>1?'<button type="button" data-vt="'+k+'">Vender '+inv[k]+': +'+VENDA[k]*inv[k]+'</button>':''));});}
   abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(loja);
+  if($('irFeras'))$('irFeras').onclick=ferasM;
   if($('nomeBicho'))$('nomeBicho').value=nomeLivre();
   if($('maisCant'))$('maisCant').onclick=()=>{moedas-=precoCant();canteiros.push(novoCant(canteiros.length));chao();tocar('moeda');mudou();loja();};
   em('[data-bicho]',d=>{const t=d.bicho,n=$('nomeBicho').value.trim()||nomeLivre();moedas-=SP[t].preco;const a=novo(t,n,R()*9|0,40,TOP+14);criaInicio(a);a.sx=d.sx==='m'?'m':'f';animais.push(a);tocar('moeda');voz(a);mudou();fechar();aviso(n+' chegou à fazenda!');});
@@ -621,17 +622,17 @@ function mochila(aba,premio){
     if(!ks.length)h+='<li class="vazio">A mochila está vazia.</li>';
     ks.forEach(k=>{h+=linha(k,nomeItem(k)+' ×'+inv[k],k==='presente'?'Presente que alguém da família apanhou. Abra para ver o que tem dentro.':BEB[k]?'Beber dá '+BEB[k]+' de energia e deixa tonto. Vale '+VENDA[k]+'.':RECEITAS[k]||k==='queijo'?'Comer dá 250 de energia':VENDA[k]?'Vale '+VENDA[k]+' cada':'',BEB[k]?'<button type="button" data-beber="'+k+'">'+esc(nomeDe(P))+' bebe</button>':k==='presente'?'<button type="button" id="abreP">Abrir</button>':RECEITAS[k]||k==='queijo'?'<button type="button" data-comer="'+k+'">'+esc(nomeDe(P))+' come</button>':'');});
     h+='</ul>';}
-  else if(abaMochila==='bichos'){h+='<button type="button" id="todos">Chamar todos</button><button type="button" id="curr">Currais: recolher ou soltar os bichos</button><button type="button" id="todosRio">Mandar todos beber água no rio</button><ul>';
+  else if(abaMochila==='bichos'){h+='<button type="button" id="todos">Chamar todos</button><button type="button" id="curr">Currais: recolher ou soltar os bichos</button><button type="button" id="irFeras">Animais de batalha</button><button type="button" id="todosRio">Mandar todos beber água no rio</button><ul>';
     animais.forEach((a,i)=>{h+='<li><img alt="" src="'+img(a.t)+'"><span><b>'+esc(a.n)+'</b><small>'+STATS.map(k=>'<i class="mini'+(a[k]<30?' baixo':'')+'" title="'+k+'"><i style="width:'+a[k]+'%"></i></i>').join('')+'</small></span><span class="bots"><button type="button" data-chamar="'+i+'">Chamar</button></span></li>';});
     h+='</ul>';}
   else h+='<ul class="ajuda"><li><b>Andar:</b> toque ou arraste o dedo (ou o mouse) e a pessoa segue.</li><li><b>Ver mais longe:</b> use os botões + e −, a roda do mouse ou dois dedos. O botão Tudo mostra a fazenda inteira.</li><li><b>Família:</b> toque no nome lá em cima para trocar de pessoa ou dar tarefas ao pai, à filha e à mãe. Cada um tem energia, que se gasta a trabalhar.</li>'+
     '<li><b>Refeições:</b> a vovó chama para o almoço e para a janta. Quem estiver em tarefas vai sozinho; quem está nas suas mãos tem de ir até a sala. A vovó usa três coisas da mochila (ovos, leite, colheitas): com a despensa cheia, a energia volta toda.</li>'+
     '<li><b>Horta:</b> Enxada prepara a terra, Semente planta (toque de novo em Semente para escolher outra), Regador rega. Sem água a planta para de crescer e murcha. Depois de madura, colha com a Mão antes de a barra acabar.</li>'+
     '<li><b>Bichos:</b> uma ração e água por dia chegam. Capim e trigo viram ração. Bichos felizes deixam ovos e lã; a vaca enche o úbere e mostra um balão de leite: toque nela com a Mão para ordenhar.</li><li><b>Casas dos bichos:</b> à noite a vaca vai para o curral, as galinhas para o galinheiro e os cachorros para as casinhas. Os ovos ficam no galinheiro: toque nele para recolher.</li><li><b>Lago:</b> toque no lago com a Mão para pescar. Peixe vende-se ou vai para a panela. Com a Ração selecionada, o toque alimenta os peixes e nascem mais.</li><li><b>Louro:</b> o papagaio do viveiro vê tudo. Toque nele para saber as novidades; ele também avisa sozinho quando há algo urgente.</li><li><b>Estações e chuva:</b> a cada três dias muda a estação. Na primavera tudo cresce mais depressa, no verão a terra seca mais depressa, no inverno as plantas crescem devagar. Quando chove, a horta fica regada sozinha.</li><li><b>Mascate:</b> dia sim, dia não, Seu Chico chega de manhã com a carroça e para perto da casa. Toque nele para trocar coisas; ele traz sementes que a loja ainda não vende.</li><li><b>Mais canteiros:</b> compre na Loja, aba Horta, a partir do nível 2.</li><li><b>Machado:</b> corte árvores para ter madeira. Elas voltam a crescer.</li>'+
-    '<li><b>Pedidos e nível:</b> toque em Nível, lá em cima. Todas as manhãs os vizinhos fazem três pedidos que pagam mais do que a loja. Cada ação dá pontos; ao subir de nível a loja ganha sementes, bichos e móveis novos.</li><li><b>Cidade:</b> a placa "Cidade", do lado direito da fazenda, leva à rua das fazendas: visite os vizinhos, faça negócios, churrasco na praça e compras no mercado. A picape traz 6 caixas de uma vez.</li><li><b>Loja:</b> compre bichos, sementes e móveis, e venda na aba Vender o que a fazenda produz. Na aba Melhorias, evolua o regador, as ferramentas, o galinheiro e as botas.</li><li><b>Casa:</b> cozinha, sala, quarto do casal e quarto da filha. Toque no fogão a lenha para cozinhar, na TV para ligar, e use Decorar para pôr móveis.</li>'+
+    '<li><b>Pedidos e nível:</b> toque em Nível, lá em cima. Todas as manhãs os vizinhos fazem três pedidos que pagam mais do que a loja. Cada ação dá pontos; ao subir de nível a loja ganha sementes, bichos e móveis novos.</li><li><b>Cidade:</b> a placa "Cidade", do lado direito da fazenda, leva à rua das fazendas: visite os vizinhos, faça negócios, churrasco na praça e compras no mercado. A picape traz 6 caixas de uma vez.</li><li><b>Batalhas:</b> na placa vermelha "Batalha", no meio da fazenda, compram-se galo de briga, cão de guarda, lobo, javali, urso e leão, e no fim da jornada o dragão: toque nele, no alto do celeiro, para ver o que falta. Toque no animal, escreva o número da fazenda que quer atacar e carregue em Batalha: ele corre até lá e luta com o guarda à entrada do portão. A luta é automática: contam o nível, a força e a vida. Quem vence toma parte da colheita e moedas.</li><li><b>Loja:</b> compre bichos, sementes e móveis, e venda na aba Vender o que a fazenda produz. Na aba Melhorias, evolua o regador, as ferramentas, o galinheiro e as botas.</li><li><b>Casa:</b> cozinha, sala, quarto do casal e quarto da filha. Toque no fogão a lenha para cozinhar, na TV para ligar, e use Decorar para pôr móveis.</li>'+
     '<li><b>Dormir:</b> de dia, pausa o jogo. À noite, todos dormem, acordam de manhã e com a energia cheia. O jogo guarda sozinho e fica parado enquanto estiver fechado: ao voltar, continua de onde parou.</li></ul>';
   abrir(h+'<button type="button" id="sairM">Fechar</button>');ligar(mochila);
-  if($('curr'))$('curr').onclick=curraisM;
+  if($('curr'))$('curr').onclick=curraisM;if($('irFeras'))$('irFeras').onclick=ferasM;
   if($('todosRio'))$('todosRio').onclick=()=>{fechar();animais.forEach(beberRio);tocar('clique');aviso('Os bichos vão ao rio e ao lago beber água e depois voltam.');};
   if($('todos'))$('todos').onclick=()=>{fechar();if(cena!=='fazenda')return aviso('Saia de casa para chamar os bichos.');chamar=5;animais.forEach(a=>{acordar(a);a.th=0;});osc(900,.3,{f2:1500,v:.4});};
   if($('abreP'))$('abreP').onclick=()=>{if(!tem('presente'))return;soma('presente',-1);revelaM(sorteiaPresente());};
@@ -688,7 +689,7 @@ setInterval(gravar,10000);
 let antes=0;
 function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt);ambiente();desenhar();requestAnimationFrame(quadro);}
 (function(){
-  extrasInicio();F3.liga();cinto();ajustar();
+  extrasInicio();batalhaInicio();F3.liga();cinto();ajustar();
   let novidades=false,px0=240,py0=170;const s=ler();
   if(s&&s.jogadora&&Array.isArray(s.a)&&s.a.length){
     jogadora=s.jogadora;moedas=s.moedas|0;if(s.melh)for(const k in melh)melh[k]=clamp((s.melh[k]|0)*(s.mv?1:2),0,GRAUS);if(s.fe)for(const k in feitos)feitos[k]=Math.max(0,s.fe[k]|0);if(s.px>0&&cena==='fazenda'){px0=s.px;py0=Math.max(s.py,TOP+20);}
@@ -708,7 +709,7 @@ function quadro(ts){const dt=Math.min(.05,(ts-antes)/1000||0);antes=ts;passo(dt)
       (s.h||[]).forEach((o,i)=>{if(canteiros[i]&&(!o.k||PLANTAS[o.k]))Object.assign(canteiros[i],o);});
       (s.arv||[]).forEach((o,i)=>{if(arvores[i]){arvores[i].hp=o[0];arvores[i].t=o[1];}});
       (s.gente||[]).forEach((o,i)=>{if(GENTE[i]){GENTE[i].energia=clamp((+o[0]||0)*(s.em?1:5),0,EMAX);GENTE[i].tarefa=TAREFAS[o[1]]?o[1]:'';}});
-      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);celLe(s.ce);fabLe(s.tq);if(s.pr)for(const k in presos)presos[k]=!!s.pr[k];chao();
+      if(GENTE[s.ativo])P=GENTE[s.ativo];cidadeLe(s.cid);celLe(s.ce);fabLe(s.tq);batalhaLe(s.bt);if(s.pr)for(const k in presos)presos[k]=!!s.pr[k];chao();
       itens=(s.it||[]).filter(i=>NOME[i[0]]).map(i=>({k:i[0],x:i[1],y:i[2],t:0}));
       if(dormindo){animais.forEach(a=>a.st='sleep');$('sono').hidden=false;$('sonoTxt').textContent='A fazenda está dormindo.';}
       else aviso('Jogo carregado, '+jogadora+': nível '+nivel()+', dia '+(Math.floor(relogio/DIA)+1)+', '+moedas+' moedas. Continua de onde parou.'+(viuCidade?'':' Novidade: a placa "Cidade", do lado direito da fazenda, leva à cidade das fazendas.'));
