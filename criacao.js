@@ -1,17 +1,18 @@
 /* ---------- criação: machos e fêmeas, filhotes, engorda e frigorífico; e o celeiro como armazém ---------- */
-const cheio=t=>animais.filter(a=>a.t===t).length>=MAXB,MAXB=40,FRIG={vaca:260,porco:170,ovelha:120,galinha:40},GEST=260,CRESCE=420;
+const FRIG={vaca:260,porco:170,ovelha:120,galinha:40},GEST=260,CRESCE=420;
 const FILHOTE={vaca:'bezerro',porco:'leitão',ovelha:'cordeiro',galinha:'pintinho',cao:'cachorrinho',gato:'gatinho'},MACHO={vaca:'Boi',galinha:'Galo',ovelha:'Carneiro',porco:'Porco',cao:'Cachorro',gato:'Gato'};
 function criaInicio(a){if(a.sx===undefined){a.sx='f';a.peso=45;a.cria=0;a.prenha=0;a.cio=90+R()*240;}}
 const tamB=a=>(a.cria>0?.55+.45*(1-a.cria/CRESCE):1)*(1+((a.peso||50)-50)*.0016);
 const produz=a=>!a.cria&&a.t!=='cavalo'&&a.t!=='ponei'&&!(a.sx==='m'&&(a.t==='galinha'||a.t==='vaca'));
-const valorFrig=a=>Math.round(FRIG[a.t]*(.4+.9*a.peso/100));
-const nomeB=a=>{const f=FILHOTE[a.t];return(a.cria>0?f[0].toUpperCase()+f.slice(1):a.sx==='m'?MACHO[a.t]:SP[a.t].nome)+(a.sx==='m'?' ♂':' ♀');};
+/* bicho magro vale menos do que custa na loja: só compensa vender depois de engordar */
+const valorFrig=a=>Math.round(FRIG[a.t]*Math.max(.1,1.55*a.peso/100-.25));
+const nomeB=a=>{const f=FILHOTE[a.t];return(a.cria>0?f[0].toUpperCase()+f.slice(1):a.raro?RARO[a.t]:a.sx==='m'?MACHO[a.t]:SP[a.t].nome)+(a.sx==='m'?' ♂':' ♀');};
 function criaPasso(a,dt){
   criaInicio(a);cavaloPasso(a,dt);
   if(a.cria>0){a.cria=Math.max(0,a.cria-dt);if(!a.cria){dizer(a.x,a.y-SP[a.t].h-6,'Cresci!');a.hop=.3;}}
   a.peso=clamp(a.peso+dt*(a.comida>50?(a.sx==='m'?.11:.07):-.05),5,100);
   if(a.sx!=='f'||a.cria>0)return;
-  if(a.prenha>0){if((a.prenha-=dt)<=0){a.prenha=0;a.cio=500+R()*300;if(!cheio(a.t)){const b=novo(a.t,nomeLivre(),R()*9|0,a.x+8,a.y+4);b.sx=R()<.5?'m':'f';b.peso=12;b.cria=CRESCE;b.prenha=0;b.cio=300+R()*200;animais.push(b);
+  if(a.prenha>0){if((a.prenha-=dt)<=0){if(cheio(a.t)||diaCheio()){a.prenha=.5;a.espera=true;}else{a.espera=false;a.prenha=0;a.cio=500+R()*300;faz.novos++;const b=novo(a.t,nomeLivre(),R()*9|0,a.x+8,a.y+4);b.sx=R()<.5?'m':'f';b.peso=12;b.cria=CRESCE;b.prenha=0;b.cio=300+R()*200;animais.push(b);
       mimoA(a);voz(a);tocar('sino');ganha(8);aviso('Nasceu um '+FILHOTE[a.t]+' na fazenda! '+a.n+' é a mãe de '+b.n+'.');mudou();}}return;}
   if((a.cio-=dt)>0)return;a.cio=40;
   if(feliz(a)<60||cheio(a.t))return;
@@ -19,13 +20,13 @@ function criaPasso(a,dt){
   a.prenha=GEST;mimoA(a);mimoA(m);dizer(a.x,a.y-SP[a.t].h-8,'Vem filhote aí!');
 }
 function fichaCria(a){
-  criaInicio(a);$('fTipo').textContent=nomeB(a);$('fInfo').textContent='Peso '+Math.round(a.peso)+'%'+(a.prenha>0?' · esperando filhote':a.cria>0?' · ainda é filhote':'');
+  criaInicio(a);$('fTipo').textContent=nomeB(a);$('fInfo').textContent='Peso '+Math.round(a.peso)+'%'+(a.prenha>0?(a.espera?(cheio(a.t)?' · o filhote espera por uma vaga':' · o filhote nasce amanhã'):' · esperando filhote'):a.cria>0?' · ainda é filhote':'');
   fichaCavalo(a);
-  const b=$('bFrig'),ok=FRIG[a.t]&&!a.cria;b.parentNode.hidden=!ok;if(ok){const t='Frigorífico: +'+valorFrig(a);if(b.textContent!==t)b.textContent=t;}
+  const b=$('bFrig'),ok=FRIG[a.t]&&!a.cria&&!a.raro;b.parentNode.hidden=!ok;if(ok){const t='Frigorífico: +'+valorFrig(a);if(b.textContent!==t)b.textContent=t;}
 }
 function frigM(a){
-  if(!FRIG[a.t]||a.cria>0)return;if(a.prenha>0)return aviso(a.n+' está esperando filhote e não pode ser vendida agora.');const v=valorFrig(a);
-  abrir('<h2>Vender ao frigorífico</h2><p>O caminhão do frigorífico leva <b>'+esc(a.n)+'</b> ('+nomeB(a)+', peso '+Math.round(a.peso)+'%) e paga <b>'+v+' moedas</b>.</p><p>'+esc(a.n)+' vai embora de vez. Bicho mais gordo vale mais: com a ração em dia o peso sobe, e os machos engordam mais depressa.</p><button type="button" id="simF">Vender por '+v+' moedas</button><button type="button" id="sairM">Ficar com '+esc(a.n)+'</button>');ligar(()=>frigM(a));
+  if(!FRIG[a.t]||a.cria>0||a.raro)return;if(a.prenha>0&&!cheio(a.t))return aviso(a.n+' está esperando filhote e não pode ser vendida agora.');const v=valorFrig(a);
+  abrir('<h2>Vender ao frigorífico</h2><p>O caminhão do frigorífico leva <b>'+esc(a.n)+'</b> ('+nomeB(a)+', peso '+Math.round(a.peso)+'%) e paga <b>'+v+' moedas</b>.'+(a.prenha>0?' <b>Está esperando filhote.</b>':'')+'</p><p>'+esc(a.n)+' vai embora de vez. Bicho mais gordo vale mais: com a ração em dia o peso sobe, e os machos engordam mais depressa.</p><button type="button" id="simF">Vender por '+v+' moedas</button><button type="button" id="sairM">Ficar com '+esc(a.n)+'</button>');ligar(()=>frigM(a));
   $('simF').onclick=()=>{const i=animais.indexOf(a);if(i<0)return fechar();moedas+=v;animais.splice(i,1);if(sel===a)sel=null;tocar('moeda');ganha(6);conta('criacao',1);mudou();fechar();aviso('O caminhão do frigorífico levou '+a.n+': +'+v+' moedas.');};
 }
 
@@ -203,7 +204,7 @@ function larCercado(a){const z=zonaDe(a.t),j=animais.filter(b=>b.t===a.t||(monta
 function prende(t,v){presos[t]=v;animais.forEach(a=>{if(a.t===t&&(a.st==='idle'||a.st==='walk')){a.st='idle';a.wait=0;a.th=0;}});}
 function curraisM(){
   let h='<h2>Currais e cercados</h2><p>Recolhidos, os bichos ficam no seu lugar e só saem para comer, beber ou quando forem chamados. Soltos, andam pela fazenda toda.</p><div class="abas"><button type="button" id="prT">Recolher todos</button><button type="button" id="soT">Soltar todos</button></div><ul>';
-  for(const t in ESPECIE){const n=animais.filter(a=>a.t===t).length;if(!n)continue;h+=linha(t,ESPECIE[t][0]+' · '+n,presos[t]?'Recolhidos: '+ESPECIE[t][1]:'Soltos pela fazenda','<button type="button" data-pr="'+t+'">'+(presos[t]?'Soltar':'Recolher')+'</button>');}
+  for(const t in ESPECIE){const n=animais.filter(a=>a.t===t).length;if(!n)continue;h+=linha(t,ESPECIE[t][0]+' · '+n+' de '+limBicho(),presos[t]?'Recolhidos: '+ESPECIE[t][1]:'Soltos pela fazenda','<button type="button" data-pr="'+t+'">'+(presos[t]?'Soltar':'Recolher')+'</button>');}
   abrir(h+'</ul><button type="button" id="sairM">Fechar</button>');ligar(curraisM);
   em('[data-pr]',d=>{prende(d.pr,!presos[d.pr]);tocar('clique');gravar();curraisM();});
   $('prT').onclick=()=>{for(const t in presos)prende(t,true);tocar('sino');gravar();curraisM();};$('soT').onclick=()=>{for(const t in presos)prende(t,false);tocar('sino');gravar();curraisM();};
