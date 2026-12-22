@@ -90,8 +90,8 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
     const k=Math.min(1,dt*5),z=zoomF(),asp=cv.width/cv.height;cam3.aspect=asp;
     if(cena==='casa'){hx+=(clamp(P.x,110,CW-110)-hx)*k;hzz+=(clamp(hz(P.y),95,125)-hzz)*k;
       cam3.fov=Math.max(34,2*Math.atan(150/asp/2/200)*180/Math.PI);cam3.position.set(hx,205*z,hzz+180*z);cam3.lookAt(hx,0,hzz-10);}
-    else{const C=cena==='cidade',w=C?CIW:WW,h=C?CIH:WH,tp=C?70:TOP,t=clamp((z-1.3)/(ZMAX-1.3),0,1),mx=70+(w/2-70)*t,mz=tp+50+(h/2-tp-50)*t;
-      tx+=(clamp(P.x,mx,w-mx)-tx)*k;tz+=(clamp(P.y,mz,Math.max(mz,h-40-(h/2-40)*t))-tz)*k;
+    else{const F=foco(),C=cena==='cidade',w=C?CIW:WW,h=C?CIH:WH,tp=C?70:TOP,t=clamp((z-1.3)/(ZMAX-1.3),0,1),mx=70+(w/2-70)*t,mz=tp+50+(h/2-tp-50)*t;
+      tx+=(clamp(F.x,mx,w-mx)-tx)*k;tz+=(clamp(F.y,mz,Math.max(mz,h-40-(h/2-40)*t))-tz)*k;
       cam3.fov=Math.max(34,2*Math.atan(190/asp/2/311)*180/Math.PI);cam3.position.set(tx,230*z,tz+210*z);F3.cz=tz+210*z;cam3.lookAt(tx,0,tz-14);
       const f=(C?scC:sc).fog;f.near=480*Math.max(1,z);f.far=1100*Math.max(1,z)+500;}
     if(cascTex)cascTex.offset.y=(T*.7)%1;cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
@@ -125,7 +125,7 @@ const F3={ok:false,c3:null,dedos:0,zoom:1};
     f([pj(x0,y0),pj(x0,y1),pj(x0,y1,h),pj(x0,y0,h)],tom(c,-.28));f([pj(x1,y0),pj(x1,y1),pj(x1,y1,h),pj(x1,y0,h)],tom(c,-.28));
     f([pj(x0,y1),pj(x1,y1),pj(x1,y1,h),pj(x0,y1,h)],tom(c,-.14));f([pj(x0,y0,h),pj(x1,y0,h),pj(x1,y1,h),pj(x0,y1,h)],c);
   }
-  F3.salta=()=>{tx=P.x;tz=P.y;};
+  F3.salta=()=>{const F=foco();tx=F.x;tz=F.y;};
   function desenhoCid(){const L=[];cidadeDesenho(L,{up,fl,somb,txt,anel});L.sort((a,q)=>a[0]-q[0]).forEach(l=>l[1]());
     if(escV>0){cx.setTransform(1,0,0,1,0,0);const k=escV*(1-escV)*4;cx.fillStyle='rgba(255,130,60,'+k*.14+')';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(14,20,62,'+escV*.52+')';cx.fillRect(0,0,cv.width,cv.height);}}
   function desenho(){
